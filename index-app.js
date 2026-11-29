@@ -1,5 +1,5 @@
     const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
-    const CACHE_CATALOGO_LOCAL_KEY = 'limza-catalogo-v3';
+    const CACHE_CATALOGO_LOCAL_KEY = 'limza-catalogo-supabase-v1';
     const CACHE_CARRITO_LOCAL_KEY = 'limza-pedido-carrito-v1';
     const TIMEOUT_CATALOGO_MS = 10000;
     let catalogo = [];
@@ -185,30 +185,10 @@
         catalogoCacheCargado = true;
         renderizarCatalogo(catalogoGuardado.productos);
       }
-      const controlador = new AbortController();
-      const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_CATALOGO_MS);
-      fetch(`${URL_API_APPS_SCRIPT}?action=catalogo&_=${Date.now()}`, { cache: 'no-store', signal: controlador.signal })
-        .then(res => {
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-          return res.text();
-        })
-        .then(texto => {
-          if (/<(html|!doctype)|<body|<script/i.test(texto)) {
-            throw new Error('La URL del Web App devolvió una página HTML. Verifica la URL, el despliegue y que esté disponible para los usuarios que deben acceder.');
-          }
-          let datos;
-          try {
-            datos = JSON.parse(texto);
-          } catch (error) {
-            throw new Error('La respuesta del Web App no es JSON válido. Publica la versión actualizada de Apps Script.');
-          }
-          const lista = Array.isArray(datos)
-            ? datos
-            : (Array.isArray(datos?.catalogo) ? datos.catalogo : null);
-          if (!lista) {
-            throw new Error(datos?.mensaje || 'El servidor devolvió un catálogo con formato inválido.');
+      window.LimzaDB.obtenerCatalogo()
+        .then(lista => {
+          if (!Array.isArray(lista) || !lista.length) {
+            throw new Error('No se encontraron productos en Supabase.');
           }
           guardarCatalogoLocal(lista);
           if (!catalogoRenderizado || JSON.stringify(lista) !== JSON.stringify(catalogo)) {
@@ -227,15 +207,12 @@
             console.warn("No se pudo actualizar el inventario; se conserva el catálogo guardado:", err);
             return;
           }
-          const mensaje = err.message || 'Error de sincronización con el servidor de inventario.';
+          const mensaje = err.message || 'Error de sincronización con Supabase.';
           cargando.innerHTML = `<div class="text-danger fw-bold">${mensaje}</div>`;
           cargando.classList.remove('d-none');
           cargando.setAttribute('aria-busy', 'false');
           cargando.setAttribute('role', 'alert');
-          console.error("Fallo de red:", err);
-        })
-        .finally(() => {
-          clearTimeout(temporizador);
+          console.error("Fallo de conexión:", err);
         });
     }
     function leerCatalogoGuardado() {
@@ -740,13 +717,7 @@
     }
     async function consultarVendedorRegistrado(nombre, solicitud) {
       try {
-        const url = `${URL_API_APPS_SCRIPT}?action=validarVendedor&nombre=${encodeURIComponent(nombre)}&_=${Date.now()}`;
-        const respuesta = await fetch(url, { cache: 'no-store' });
-        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-        const datos = await respuesta.json();
-        if (datos?.exito !== true || typeof datos.registrado !== 'boolean') {
-          throw new Error(datos?.mensaje || 'El servidor devolvió una respuesta de validación inválida.');
-        }
+        const datos = await window.LimzaDB.validarVendedor(nombre);
         if (solicitud !== solicitudVendedor ||
             normalizarNombreVendedor(getById('vendedorNombre').value) !== normalizarNombreVendedor(nombre)) {
           return;
@@ -901,45 +872,56 @@
         document.getElementById('formularioPedido').setAttribute('aria-busy', 'false');
         revisarBotonEnvio();
       }
-      fetch(URL_API_APPS_SCRIPT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify(payload)
-      })
-      .then(async (res) => {
-        const textoRespuesta = await res.text();
-        const pareceHtml = /<(html|!doctype)|<body|<script/i.test(textoRespuesta);
-        if (pareceHtml) {
-          throw new Error('La URL del Web App de Google no está disponible o no está publicada como “Anyone”. Revisa el despliegue y la URL de conexión.');
-        }
-        if (!textoRespuesta) {
-          throw new Error('El servidor no devolvió ninguna respuesta. Verifica que el Web App esté activo.');
-        }
-        let respuesta;
+      (async () => {
         try {
-          respuesta = JSON.parse(textoRespuesta);
-        } catch (error) {
-          throw new Error('La respuesta del servidor no es JSON válido. Revisa la configuración del Web App de Apps Script.');
-        }
-        if (!res.ok) {
-          throw new Error(respuesta?.mensaje || `El servidor respondió con estado ${res.status}.`);
-        }
-        if (respuesta.exito) {
+          const infoVendedor = await window.LimzaDB.validarVendedor(payload.vendedor);
+          if (!infoVendedor.registrado) {
+            throw new Error('El vendedor no está registrado o está inactivo.');
+          }
+          const { correlativo } = await window.LimzaDB.guardarPedido(payload);
+
+          let estadoCopiaVendedor = infoVendedor.correo ? 'fallo' : 'no_encontrado';
+          const urlScriptCorreo = window.LIMZA_CONFIG && window.LIMZA_CONFIG.APPS_SCRIPT_CORREO_URL;
+
+          if (urlScriptCorreo && !urlScriptCorreo.startsWith('PEGA_')) {
+            try {
+              const respCorreo = await fetch(urlScriptCorreo, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'enviarComprobante',
+                  correlativo,
+                  fecha: new Date().toISOString(),
+                  vendedor: payload.vendedor,
+                  correoVendedor: infoVendedor.correo || '',
+                  cliente: payload.cliente,
+                  zona: payload.zona || '',
+                  rif: payload.rif,
+                  comentario: payload.comentario || '',
+                  itemsDetalle: payload.itemsDetalle,
+                  totalDolares: payload.totalDolares
+                })
+              });
+              const resJson = await respCorreo.json();
+              if (resJson && resJson.estadoCopiaVendedor) {
+                estadoCopiaVendedor = resJson.estadoCopiaVendedor;
+              }
+            } catch (errMail) {
+              console.warn('No se pudo confirmar envío de correo desde Apps Script:', errMail);
+            }
+          }
+
           modalInstance.hide();
-          const comprobantePrincipalEnviado = respuesta.estadoComprobantePrincipal === 'enviado';
-          const estadoCopiaVendedor = respuesta.estadoCopiaVendedor;
           const mensajeComprobanteVendedor = estadoCopiaVendedor === 'enviado'
             ? 'Se envió una copia al correo asociado al vendedor.'
             : estadoCopiaVendedor === 'fallo'
               ? 'No se pudo enviar la copia al vendedor.'
-              : 'No se encontró un correo válido del vendedor en la pestaña VENDEDORES.';
-          const mensajeExito = comprobantePrincipalEnviado
-            ? `Tu pedido ha sido registrado y enviado a LIMZA GROUP. ${mensajeComprobanteVendedor}`
-            : `Tu pedido ha sido registrado, pero no se pudo enviar el comprobante a LIMZA GROUP. ${mensajeComprobanteVendedor}`;
-          mostrarAlertaPersonalizada('¡Orden completada!', mensajeExito, 'exito');
+              : 'El vendedor no tiene un correo registrado.';
+          mostrarAlertaPersonalizada(
+            `¡Orden ${correlativo} completada!`,
+            `Tu pedido ha sido registrado en LIMZA GROUP. ${mensajeComprobanteVendedor}`,
+            'exito'
+          );
           carrito = {};
           itemEditando = null;
           document.getElementById('formularioPedido').reset();
@@ -947,24 +929,12 @@
             el.classList.remove('is-valid', 'is-invalid');
             el.setAttribute('aria-invalid', 'false');
           });
-          actualizarBarraTotales(); limpiarBuscadorManualmente();
-        } else {
-          mostrarAlertaPersonalizada('Error de sistema', respuesta?.mensaje || 'No se pudo completar la orden.', 'error');
+          actualizarBarraTotales();
+          limpiarBuscadorManualmente();
+        } catch (err) {
+          mostrarAlertaPersonalizada('Error al procesar', err.message || 'No se pudo guardar el pedido.', 'error');
+        } finally {
+          restaurarBotonEnvio();
         }
-      })
-      .catch(err => {
-        const respuestaBloqueadaPorElNavegador = err instanceof TypeError && err.message === 'Failed to fetch';
-        if (respuestaBloqueadaPorElNavegador) {
-          mostrarAlertaPersonalizada(
-            'No se pudo confirmar el resultado',
-            'Google pudo haber recibido y procesado el pedido, pero el navegador no pudo leer la respuesta. Revisa la hoja de pedidos y el correo antes de volver a enviarlo para evitar duplicados.',
-            'advertencia'
-          );
-          return;
-        }
-        mostrarAlertaPersonalizada('Error de conexión', err.message || 'No se pudo comunicar con el servidor.', 'error');
-      })
-      .finally(() => {
-        restaurarBotonEnvio();
-      });
+      })();
     }

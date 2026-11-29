@@ -1,13 +1,7 @@
 (() => {
   const menu = document.getElementById("btnAbrirMenu");
   const contenedor = menu && menu.parentElement;
-  if (!contenedor || typeof URL_API_APPS_SCRIPT === "undefined") {
-    console.error("No se pudo inicializar la tasa USDT: falta el menú o la URL de Apps Script.");
-    return;
-  }
-
-  const MAX_INTENTOS = 3;
-  const REINTENTOS_MS = [1500, 5000];
+  if (!contenedor || !window.LimzaDB) return;
 
   const estilos = document.createElement("style");
   estilos.textContent = `
@@ -77,7 +71,6 @@
   elemento.setAttribute("role", "status");
   elemento.setAttribute("aria-live", "polite");
   elemento.setAttribute("aria-label", "Tasa manual de USDT/VES");
-  elemento.title = 'Tasa USDT/VES de la celda E1 en la pestaña "historial usdt".';
   const etiqueta = document.createElement("span");
   etiqueta.textContent = "USDT / VES";
   const valor = document.createElement("span");
@@ -85,92 +78,24 @@
   elemento.append(etiqueta, valor);
   contenedor.insertBefore(elemento, menu);
 
-  let intentos = 0;
-  let consultando = false;
-  let temporizadorReintento = null;
-
-  function formatearTasa(tasa) {
-    return new Intl.NumberFormat("es-VE", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(tasa);
-  }
-
-  function mostrarTasa(tasa, fecha) {
-    const tasaFormateada = formatearTasa(tasa);
-    valor.textContent = `Bs. ${tasaFormateada}`;
-    const fechaFormateada = new Intl.DateTimeFormat("es-VE", {
-      dateStyle: "short",
-      timeStyle: "short"
-    }).format(new Date(fecha));
-    elemento.title = `Tasa manual USDT/VES (actualizada ${fechaFormateada}).`;
-  }
-
-  function manejarFallo(error) {
-    valor.textContent = "Bs. buscando...";
-    elemento.title = "No se pudo leer la tasa USDT/VES. Se volverá a intentar automáticamente.";
-
-    if (intentos < MAX_INTENTOS) {
-      console.warn("No se pudo actualizar la tasa USDT; se volverá a intentar:", error);
-      temporizadorReintento = window.setTimeout(consultarTasa, REINTENTOS_MS[intentos - 1]);
-    } else {
-      console.error("No se pudo actualizar la tasa USDT después de varios intentos:", error);
+  async function consultarTasa() {
+    try {
+      const { tasa, actualizadoAt } = await window.LimzaDB.obtenerTasaUsdt();
+      const fmt = new Intl.NumberFormat("es-VE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(tasa);
+      valor.textContent = `Bs. ${fmt}`;
+      const fechaFmt = new Intl.DateTimeFormat("es-VE", {
+        dateStyle: "short",
+        timeStyle: "short"
+      }).format(new Date(actualizadoAt || Date.now()));
+      elemento.title = `Tasa manual USDT/VES (actualizada ${fechaFmt}).`;
+    } catch (err) {
+      console.error("Error leyendo tasa USDT:", err);
+      valor.textContent = "Bs. --";
     }
   }
-
-  function consultarTasa() {
-    if (consultando) return;
-    consultando = true;
-    intentos += 1;
-    const callbackName = `__limzaTasaUsdt_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const script = document.createElement("script");
-    let completado = false;
-    const timeout = window.setTimeout(
-      () => finalizar(new Error("Se agotó el tiempo de lectura de la tasa USDT.")),
-      10000
-    );
-
-    function finalizar(error, datos) {
-      if (completado) return;
-      completado = true;
-      consultando = false;
-      window.clearTimeout(timeout);
-      delete window[callbackName];
-      script.remove();
-
-      if (
-        error ||
-        !datos ||
-        datos.exito !== true ||
-        !Number.isFinite(Number(datos.tasa)) ||
-        Number(datos.tasa) <= 0
-      ) {
-        manejarFallo(error || new Error(
-          datos && datos.mensaje ? String(datos.mensaje) : "Apps Script devolvió una tasa USDT inválida."
-        ));
-        return;
-      }
-
-      const tasa = Number(datos.tasa);
-      mostrarTasa(tasa, Date.now());
-      intentos = 0;
-      window.clearTimeout(temporizadorReintento);
-      temporizadorReintento = null;
-    }
-
-    window[callbackName] = (datos) => finalizar(null, datos);
-    script.onerror = () => finalizar(new Error("No se pudo leer la tasa manual desde Apps Script."));
-    script.src = `${URL_API_APPS_SCRIPT}?action=tasaUSDT&callback=${encodeURIComponent(callbackName)}&_=${Date.now()}`;
-    document.head.appendChild(script);
-  }
-
-  window.addEventListener("online", () => {
-    if (consultando) return;
-    window.clearTimeout(temporizadorReintento);
-    temporizadorReintento = null;
-    intentos = 0;
-    consultarTasa();
-  });
 
   consultarTasa();
 })();

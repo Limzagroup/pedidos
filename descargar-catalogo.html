@@ -421,17 +421,13 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="./muestras-color.js"></script>
   <script src="./catalog-utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <script>
-    const URL_API_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec';
-    const URL_CATALOGO_DIGITAL = 'https://script.google.com/macros/s/AKfycbz6CAkq2nh-FnyUE6jE4dTmwPbIkFog10jEr4xuJp11-XbqB_mceR5AAiIhuuoIiw8kCg/exec?action=catalogo';
-    const CACHE_CATALOGO_DESCARGA = 'limza-catalogo-descarga-v3-subcategorias';
+    const CACHE_CATALOGO_DESCARGA = 'limza-catalogo-descarga-supabase-v1';
     const PRODUCTOS_POR_PAGINA = 15;
     const getById = id => document.getElementById(id);
-    const { esProductoValido, normalizarCodigo } = window.LimzaCatalogUtils;
-    const FILA_INICIO_MUESTRAS_CEBRA = 3;
-    const FILA_FIN_MUESTRAS_CEBRA = 134;
-    const FILA_INICIO_IMAGENES_CEBRA = 135;
-    const VALORES_NO_PUBLICADOS = new Set(['no', 'no publicar', 'agotado', 'falso', 'false', '0']);
+    const { esProductoValido } = window.LimzaCatalogUtils;
     let productos = [];
     let disponibilidadCebraValidada = false;
     let generacionPdfActiva = null;
@@ -451,89 +447,14 @@
       const cache = leerCache();
       if (cache) {
         productos = cache;
+        disponibilidadCebraValidada = true;
         mostrarControles();
       }
 
-      const controlador = new AbortController();
-      const temporizador = window.setTimeout(() => controlador.abort(), 15000);
       try {
-        const [respuestaCatalogo, respuestaPedidos, respuestaLogos] = await Promise.all([
-          fetch(URL_CATALOGO_DIGITAL, { cache: 'no-store', signal: controlador.signal }),
-          fetch(`${URL_API_APPS_SCRIPT}?action=catalogo`, { cache: 'no-store', signal: controlador.signal }),
-          fetch(`${URL_CATALOGO_DIGITAL.split('?')[0]}?action=logos`, { cache: 'no-store', signal: controlador.signal })
-        ]);
-        if (!respuestaCatalogo.ok) throw new Error(`Catálogo digital: HTTP ${respuestaCatalogo.status}`);
-        if (!respuestaPedidos.ok) throw new Error(`Catálogo de pedidos: HTTP ${respuestaPedidos.status}`);
-        if (!respuestaLogos.ok) throw new Error(`Logos de marcas: HTTP ${respuestaLogos.status}`);
-        const [catalogoDigital, catalogoPedidos, logosMarcas] = await Promise.all([
-          respuestaCatalogo.json(),
-          respuestaPedidos.json(),
-          respuestaLogos.json()
-        ]);
-        if (!Array.isArray(catalogoDigital)) {
-          throw new Error(catalogoDigital && catalogoDigital.mensaje
-            ? String(catalogoDigital.mensaje)
-            : 'El catálogo digital devolvió un formato inválido.');
-        }
-        if (!Array.isArray(catalogoPedidos)) {
-          throw new Error(catalogoPedidos && catalogoPedidos.mensaje
-            ? String(catalogoPedidos.mensaje)
-            : 'El catálogo de pedidos devolvió un formato inválido.');
-        }
-        if (!logosMarcas || Array.isArray(logosMarcas) || typeof logosMarcas !== 'object' || logosMarcas.exito === false) {
-          throw new Error('El servicio de logos devolvió un formato inválido.');
-        }
-        const buscarLogoMarca = crearBuscadorLogoMarca(logosMarcas);
-        const productosCebra = catalogoPedidos.filter(producto =>
-          esProductoValido(producto) &&
-          normalizarNombreMarca(producto.categoria) === 'cebra' &&
-          estaProductoDisponible(producto)
-        ).map(producto => ({
-          ...producto,
-          imagen: obtenerFilaCebra(producto) >= FILA_INICIO_IMAGENES_CEBRA
-            ? producto.imagen
-            : '',
-          logoMarca: producto.logoMarca || buscarLogoMarca(producto.categoria)
-        }));
-        const codigosCebraDisponibles = new Set(
-          productosCebra.map(producto => normalizarCodigo(producto.codigo))
-        );
-        const productosPublicados = catalogoDigital
-          .filter(esProductoValido)
-          .filter(producto =>
-            estaProductoDisponible(producto) &&
-            (
-              normalizarNombreMarca(producto.categoria) !== 'cebra' ||
-              codigosCebraDisponibles.has(normalizarCodigo(producto.codigo))
-            )
-          ).map(producto => ({
-          ...producto,
-          logoMarca: producto.logoMarca || buscarLogoMarca(producto.categoria)
-        }));
-        if (!productosPublicados.length) throw new Error('El catálogo digital no contiene productos válidos.');
-        if (!productosCebra.length) throw new Error('No se encontraron productos CEBRA disponibles para incluir.');
-        if (!productosCebra.some(producto => extraerIdImagenDrive(producto.logoMarca))) {
-          throw new Error('No se encontró el logo de CEBRA en el directorio de logos de marcas.');
-        }
-        const porCodigo = new Map(
-          productosPublicados.map(producto => [normalizarCodigo(producto.codigo), producto])
-        );
-        productosCebra.forEach(producto => {
-          const codigo = normalizarCodigo(producto.codigo);
-          const productoExistente = porCodigo.get(codigo);
-          if (!productoExistente) {
-            porCodigo.set(codigo, producto);
-          } else if (normalizarNombreMarca(productoExistente.categoria) === 'cebra') {
-            porCodigo.set(codigo, {
-              ...productoExistente,
-              id: producto.id,
-              imagen: producto.imagen,
-              disponible: producto.disponible,
-              subcategoria: producto.subcategoria || productoExistente.subcategoria
-            });
-          }
-        });
-        const lista = [...porCodigo.values()];
+        const todos = await window.LimzaDB.obtenerCatalogo();
+        const lista = todos.filter(p => esProductoValido(p) && p.disponible);
+        if (!lista.length) throw new Error('No se encontraron productos publicados.');
         disponibilidadCebraValidada = true;
         productos = lista;
         guardarCache(lista);
@@ -542,15 +463,13 @@
       } catch (error) {
         console.error('Error al cargar catálogo para descargar:', error);
         if (!cache) {
-          getById('mensaje').textContent = 'No se pudo cargar el catálogo completo, incluido CEBRA. Intenta actualizar la página.';
+          getById('mensaje').textContent = 'No se pudo cargar el catálogo completo. Intenta actualizar la página.';
           getById('mensaje').classList.remove('d-none');
           getById('resumenSeleccion').textContent = 'No se pudo cargar el catálogo.';
         } else {
           getById('mensaje').textContent = 'No se pudo actualizar el catálogo; se utiliza la última versión guardada en este dispositivo.';
           getById('mensaje').className = 'alert alert-warning';
         }
-      } finally {
-        clearTimeout(temporizador);
       }
     }
 
@@ -559,7 +478,6 @@
         const datos = JSON.parse(localStorage.getItem(CACHE_CATALOGO_DESCARGA) || 'null');
         return Array.isArray(datos) && datos.length ? datos : null;
       } catch (error) {
-        console.warn('No se pudo leer el catálogo guardado:', error);
         return null;
       }
     }
@@ -567,9 +485,7 @@
     function guardarCache(lista) {
       try {
         localStorage.setItem(CACHE_CATALOGO_DESCARGA, JSON.stringify(lista));
-      } catch (error) {
-        console.warn('No se pudo guardar el catálogo:', error);
-      }
+      } catch (error) {}
     }
 
     function normalizarNombreMarca(marca) {
@@ -579,37 +495,22 @@
         .toLocaleLowerCase('es');
     }
 
-    function estaProductoDisponible(producto) {
-      if (producto && (producto.disponible === false || producto.disponible === 0)) return false;
-      return !VALORES_NO_PUBLICADOS.has(String(producto && producto.disponible || '').trim().toLowerCase());
-    }
-
-    function obtenerFilaCebra(producto) {
-      const coincidencia = String(producto && producto.id || '').match(/-(\d+)$/);
-      return coincidencia ? Number(coincidencia[1]) : 0;
-    }
-
-    function obtenerImagenProductoPdf(producto) {
-      if (normalizarNombreMarca(producto && producto.categoria) !== 'cebra') {
-        return producto && producto.imagen || '';
-      }
-      return obtenerFilaCebra(producto) >= FILA_INICIO_IMAGENES_CEBRA
-        ? producto.imagen || ''
-        : '';
-    }
-
     function obtenerPinturaMuestraPdf(producto) {
-      if (normalizarNombreMarca(producto && producto.categoria) !== 'cebra') return null;
-      const fila = obtenerFilaCebra(producto);
-      if (fila < FILA_INICIO_MUESTRAS_CEBRA || fila > FILA_FIN_MUESTRAS_CEBRA) return null;
-      return analizarPinturaCatalogoPdf(producto);
+      return window.analizarPinturaCatalogo(producto);
     }
 
-    function crearBuscadorLogoMarca(logosMarcas) {
-      const logosNormalizados = new Map(
-        Object.entries(logosMarcas).map(([marca, logo]) => [normalizarNombreMarca(marca), logo])
-      );
-      return marca => logosNormalizados.get(normalizarNombreMarca(marca)) || '';
+    function obtenerRutaImagenProductoPdf(producto) {
+      if (!producto || obtenerPinturaMuestraPdf(producto)) return '';
+      return String(producto.imagen || '').trim();
+    }
+
+    function obtenerRutaLogoMarcaPdf(marca) {
+      const limpio = String(marca || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_');
+      return limpio ? `img/logos/${limpio}.webp` : '';
     }
 
     function construirListaMarcas() {
@@ -762,55 +663,14 @@
       if (generacionPdfActiva) return;
       const generacion = { controller: new AbortController() };
       generacionPdfActiva = generacion;
-      let bloqueoPantalla = null;
-      let solicitandoBloqueoPantalla = false;
-      const mantenerPantallaActiva = async () => {
-        if (
-          !('wakeLock' in navigator) ||
-          document.visibilityState !== 'visible' ||
-          solicitandoBloqueoPantalla ||
-          (bloqueoPantalla && !bloqueoPantalla.released)
-        ) {
-          return;
-        }
-
-        solicitandoBloqueoPantalla = true;
-        try {
-          bloqueoPantalla = await navigator.wakeLock.request('screen');
-        } catch (error) {
-          console.warn('El navegador no pudo mantener la pantalla activa durante la descarga:', error);
-        } finally {
-          solicitandoBloqueoPantalla = false;
-        }
-      };
-      const reanudarBloqueoPantalla = () => {
-        if (document.visibilityState === 'visible') mantenerPantallaActiva();
-      };
-      document.addEventListener('visibilitychange', reanudarBloqueoPantalla);
       const inicioGeneracion = performance.now();
-      const estadoTiempo = {
-        fase: 'Calculando estimación...',
-        gruposRestantes: 0,
-        segundosPorGrupo: 0,
-        ultimaMuestra: inicioGeneracion,
-        segundosFinalizacion: 0
+      const actualizarTiempoEstimado = (texto) => {
+        const transcurrido = (performance.now() - inicioGeneracion) / 1000;
+        getById('tiempoEstimado').textContent = `Tiempo transcurrido: ${formatearTiempoRestante(transcurrido)}${texto ? ` · ${texto}` : ''}`;
       };
-      const actualizarTiempoEstimado = () => {
-        const ahora = performance.now();
-        const transcurrido = (ahora - inicioGeneracion) / 1000;
-        let texto = `Tiempo transcurrido: ${formatearTiempoRestante(transcurrido)}`;
-        if (estadoTiempo.fase === 'imagenes' && estadoTiempo.gruposRestantes > 0) {
-          const desdeUltimoGrupo = (ahora - estadoTiempo.ultimaMuestra) / 1000;
-          const restante = estadoTiempo.segundosPorGrupo * estadoTiempo.gruposRestantes
-            - desdeUltimoGrupo + estadoTiempo.segundosFinalizacion;
-          texto += restante > 1
-            ? ` · Tiempo restante aproximado: ~${formatearTiempoRestante(restante)}`
-            : ' · Ajustando el tiempo restante...';
-        }
-        getById('tiempoEstimado').textContent = texto;
-      };
-      const temporizadorTiempo = window.setInterval(actualizarTiempoEstimado, 1000);
-      actualizarTiempoEstimado();
+      const temporizadorTiempo = window.setInterval(() => actualizarTiempoEstimado(''), 1000);
+      actualizarTiempoEstimado('');
+
       const botonDescargar = getById('btnDescargar');
       botonDescargar.disabled = true;
       const progresoEstado = getById('progresoEstado');
@@ -822,11 +682,9 @@
       actualizarProgresoPdf(0, 'Generando tu catálogo...');
 
       try {
-        await mantenerPantallaActiva();
         const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
         const bytesPlantilla = await cargarPlantillaCatalogoPdf(generacion.controller.signal);
-        actualizarProgresoPdf(2, 'Preparando el diseño del catálogo...');
-        comprobarGeneracionPdf(generacion);
+        actualizarProgresoPdf(5, 'Preparando el diseño del catálogo...');
         const documento = await PDFDocument.create();
         const [fondoPlantilla] = await documento.embedPdf(bytesPlantilla, [0]);
         const { width: anchoPagina, height: altoPagina } = fondoPlantilla;
@@ -840,54 +698,30 @@
         const colorFondoTarjetaVacia = rgb(248 / 255, 248 / 255, 248 / 255);
         const imagenesIncrustadas = new Map();
         const muestrasIncrustadas = new Map();
-        const imagenesPreparadas = new Map();
+        const cacheBytesImagen = new Map();
         const paginasProductos = Array.from(
           { length: Math.ceil(lista.length / PRODUCTOS_POR_PAGINA) },
           (_, indice) => lista.slice(indice * PRODUCTOS_POR_PAGINA, (indice + 1) * PRODUCTOS_POR_PAGINA)
         );
-        actualizarProgresoPdf(3, 'Cargando imágenes para tu catálogo...');
-        const imagenes = await cargarImagenesPdf(
-          lista,
-          generacion.controller.signal,
-          imagenesPreparadas,
-          (lotesCompletados, totalLotes) => {
-            const avance = totalLotes ? lotesCompletados / totalLotes : 1;
-            actualizarProgresoPdf(
-              3 + avance * 92,
-              `Cargando imágenes para tu catálogo (${lotesCompletados} de ${totalLotes})...`
-            );
-            const gruposTotales = Math.ceil(totalLotes / 4);
-            const gruposCompletados = Math.ceil(lotesCompletados / 4);
-            if (gruposTotales && gruposCompletados) {
-              estadoTiempo.fase = 'imagenes';
-              estadoTiempo.gruposRestantes = gruposTotales - gruposCompletados;
-              if (!estadoTiempo.gruposRestantes) {
-                estadoTiempo.fase = 'Finalizando preparación de imágenes...';
-              }
-              estadoTiempo.segundosPorGrupo =
-                (performance.now() - inicioGeneracion) / 1000 / gruposCompletados;
-              estadoTiempo.ultimaMuestra = performance.now();
-              estadoTiempo.segundosFinalizacion = Math.max(2, paginasProductos.length * 0.2);
-            } else {
-              estadoTiempo.fase = 'Preparando páginas y archivo PDF...';
-            }
-            actualizarTiempoEstimado();
-          }
-        );
-        estadoTiempo.fase = 'Preparando páginas y archivo PDF...';
-        actualizarTiempoEstimado();
+
+        actualizarProgresoPdf(10, 'Cargando imágenes desde el servidor...');
+        await precargarImagenesLocalesPdf(lista, generacion.controller.signal, cacheBytesImagen, (hechas, total) => {
+          const pct = total ? 10 + (hechas / total) * 80 : 90;
+          actualizarProgresoPdf(pct, `Procesando imágenes (${hechas} de ${total})...`);
+        });
+
         for (let indicePagina = 0; indicePagina < paginasProductos.length; indicePagina += 1) {
-          comprobarGeneracionPdf(generacion);
+          if (generacion.controller.signal.aborted) throw new DOMException('Cancelado', 'AbortError');
           const productosPagina = paginasProductos[indicePagina];
           const pagina = documento.addPage([anchoPagina, altoPagina]);
           pagina.drawPage(fondoPlantilla, { x: 0, y: 0, width: anchoPagina, height: altoPagina });
           for (let posicionPagina = 0; posicionPagina < PRODUCTOS_POR_PAGINA; posicionPagina += 1) {
             const producto = productosPagina[posicionPagina] || null;
             const pintura = producto ? obtenerPinturaMuestraPdf(producto) : null;
-            const idImagen = producto && !pintura ? obtenerIdImagenProductoPdf(producto) : '';
-            const idLogoMarca = producto ? extraerIdImagenDrive(producto.logoMarca) : '';
-            const imagen = await incrustarImagenPdf(documento, imagenesIncrustadas, idImagen, imagenes);
-            const logoMarca = await incrustarImagenPdf(documento, imagenesIncrustadas, idLogoMarca, imagenes);
+            const rutaImagen = producto && !pintura ? obtenerRutaImagenProductoPdf(producto) : '';
+            const rutaLogo = producto ? obtenerRutaLogoMarcaPdf(producto.categoria) : '';
+            const imagen = await incrustarImagenPdf(documento, imagenesIncrustadas, rutaImagen, cacheBytesImagen);
+            const logoMarca = await incrustarImagenPdf(documento, imagenesIncrustadas, rutaLogo, cacheBytesImagen);
             const muestra = pintura
               ? await incrustarMuestraPinturaPdf(documento, muestrasIncrustadas, pintura)
               : null;
@@ -905,55 +739,25 @@
               colorFondoTarjetaVacia
             );
           }
-          dibujarNumeroPaginaPlantillaPdf(
-            pagina,
-            indicePagina + 2,
-            altoPagina,
-            fuentes.titulo,
-            colorTexto
-          );
+          dibujarNumeroPaginaPlantillaPdf(pagina, indicePagina + 2, altoPagina, fuentes.titulo, colorTexto);
           actualizarProgresoPdf(
-            95 + (indicePagina + 1) / paginasProductos.length * 3,
+            90 + ((indicePagina + 1) / paginasProductos.length) * 8,
             `Armando páginas del catálogo (${indicePagina + 1} de ${paginasProductos.length})...`
           );
-          estadoTiempo.fase = `Preparando PDF: página ${indicePagina + 1} de ${paginasProductos.length}.`;
-          actualizarTiempoEstimado();
         }
 
         actualizarProgresoPdf(98, 'Guardando tu catálogo en PDF...');
-        estadoTiempo.fase = 'Guardando el archivo PDF...';
-        actualizarTiempoEstimado();
         const archivo = await documento.save();
-        comprobarGeneracionPdf(generacion);
-        actualizarProgresoPdf(99, 'Preparando el archivo para descargar...');
         descargarArchivoPdf(archivo, crearNombreCatalogoPdf());
         actualizarProgresoPdf(100, '¡Tu catálogo está listo para descargar!');
-        estadoTiempo.fase = 'Catálogo listo.';
-        actualizarTiempoEstimado();
       } catch (error) {
-        if (generacion.controller.signal.aborted) {
-          estadoTiempo.fase = 'Generación cancelada.';
-          actualizarTiempoEstimado();
-          return;
-        }
+        if (generacion.controller.signal.aborted) return;
         console.error('No se pudo generar el PDF del catálogo:', error);
-        estadoTiempo.fase = 'No se pudo completar la generación.';
-        actualizarTiempoEstimado();
         mostrarEstadoGeneracion(
-          error && error.message
-            ? `No se pudo generar el PDF: ${error.message}`
-            : 'No se pudo generar el PDF. Intenta nuevamente.',
+          error && error.message ? `No se pudo generar el PDF: ${error.message}` : 'No se pudo generar el PDF.',
           true
         );
       } finally {
-        document.removeEventListener('visibilitychange', reanudarBloqueoPantalla);
-        if (bloqueoPantalla && !bloqueoPantalla.released) {
-          try {
-            await bloqueoPantalla.release();
-          } catch (error) {
-            console.warn('No se pudo liberar el bloqueo de pantalla:', error);
-          }
-        }
         if (generacionPdfActiva === generacion) {
           generacionPdfActiva = null;
           window.clearInterval(temporizadorTiempo);
@@ -965,6 +769,39 @@
           }, 5000);
         }
       }
+    }
+
+    async function precargarImagenesLocalesPdf(lista, signal, cache, informarProgreso) {
+      const rutas = [...new Set(lista.flatMap(producto => [
+        obtenerRutaImagenProductoPdf(producto),
+        obtenerRutaLogoMarcaPdf(producto.categoria)
+      ]).filter(Boolean))];
+      let hechas = 0;
+      if (!rutas.length && informarProgreso) informarProgreso(0, 0);
+
+      for (let i = 0; i < rutas.length; i += 8) {
+        const lote = rutas.slice(i, i + 8);
+        await Promise.all(lote.map(async (ruta) => {
+          if (cache.has(ruta)) return;
+          try {
+            const url = new URL(ruta, window.location.href).href;
+            const jpgDataUrl = await convertirImagenParaPdf(url, signal);
+            cache.set(ruta, jpgDataUrl);
+          } catch (_) {
+            cache.set(ruta, null);
+          }
+        }));
+        hechas += lote.length;
+        if (informarProgreso) informarProgreso(hechas, rutas.length);
+      }
+    }
+
+    async function incrustarImagenPdf(documento, cache, ruta, imagenes) {
+      if (!ruta || !imagenes.get(ruta)) return null;
+      if (cache.has(ruta)) return cache.get(ruta);
+      const imagen = await documento.embedJpg(imagenes.get(ruta));
+      cache.set(ruta, imagen);
+      return imagen;
     }
 
     function crearNombreCatalogoPdf() {
@@ -998,118 +835,6 @@
       return new Uint8Array(await respuesta.arrayBuffer());
     }
 
-    async function solicitarImagenesPdfLote(lote, signal) {
-      let imagenes = {};
-      let faltantes = [...lote];
-      try {
-        const url = `${URL_API_APPS_SCRIPT}?action=imagenesPdf&ids=${encodeURIComponent(lote.join(','))}`;
-        const respuesta = await fetch(url, { cache: 'no-store', signal });
-        if (!respuesta.ok) throw new Error(`El servicio optimizado de imágenes respondió HTTP ${respuesta.status}.`);
-        const resultado = await respuesta.json();
-        if (!resultado || resultado.exito !== true || !resultado.imagenes || typeof resultado.imagenes !== 'object') {
-          throw new Error('El servicio optimizado de imágenes devolvió una respuesta inválida.');
-        }
-        imagenes = resultado.imagenes;
-        const idsFaltantes = new Set(Array.isArray(resultado.faltantes) ? resultado.faltantes : []);
-        faltantes = lote.filter(id => idsFaltantes.has(id) || !imagenes[id]);
-      } catch (error) {
-        if (signal.aborted) throw error;
-        console.warn('No se pudo usar el servicio optimizado; se probará el servicio actual de imágenes.', error);
-        imagenes = {};
-        faltantes = [...lote];
-      }
-
-      if (!faltantes.length) return imagenes;
-
-      let ultimoError;
-      for (let intento = 0; intento < 3; intento += 1) {
-        comprobarSignalPdf(signal);
-        try {
-          const url = `${URL_CATALOGO_DIGITAL.split('?')[0]}?action=imagenesPdf&ids=${encodeURIComponent(faltantes.join(','))}`;
-          const respuesta = await fetch(url, { cache: 'no-store', signal });
-          if (!respuesta.ok) throw new Error(`El servicio de imágenes respondió HTTP ${respuesta.status}.`);
-          const resultado = await respuesta.json();
-          if (!resultado || resultado.exito !== true || !resultado.imagenes) {
-            throw new Error('El servicio no pudo preparar las imágenes para el PDF.');
-          }
-          return { ...imagenes, ...resultado.imagenes };
-        } catch (error) {
-          ultimoError = error;
-          if (signal.aborted || (error.message && error.message.includes('HTTP 4'))) throw error;
-          if (intento < 2) await new Promise(resolve => window.setTimeout(resolve, 400 * (intento + 1)));
-        }
-      }
-      throw ultimoError || new Error('No se pudieron cargar las imágenes para el PDF.');
-    }
-
-    async function cargarImagenesPdf(lista, signal, cache, informarProgreso) {
-      const idsImagenes = [...new Set(lista.flatMap(producto => [
-        obtenerIdImagenProductoPdf(producto),
-        extraerIdImagenDrive(producto.logoMarca)
-      ]).filter(Boolean))];
-      const ids = idsImagenes.filter(id => !cache.has(id));
-      let datosPorId = {};
-      const lotes = [];
-      for (let inicio = 0; inicio < ids.length; inicio += 4) {
-        lotes.push(ids.slice(inicio, inicio + 4));
-      }
-      let lotesCompletados = 0;
-      if (!lotes.length && informarProgreso) informarProgreso(0, 0);
-      for (let inicio = 0; inicio < lotes.length; inicio += 4) {
-        const resultados = await Promise.all(
-          lotes.slice(inicio, inicio + 4).map(lote => solicitarImagenesPdfLote(lote, signal))
-        );
-        resultados.forEach(resultado => Object.assign(datosPorId, resultado));
-        comprobarSignalPdf(signal);
-        const imagenesConvertidas = await Promise.all(
-          Object.entries(datosPorId).map(async ([id, dataUrl]) => [
-            id,
-            await convertirImagenParaPdf(dataUrl, signal)
-          ])
-        );
-        comprobarSignalPdf(signal);
-        imagenesConvertidas.forEach(([id, imagen]) => cache.set(id, imagen));
-        datosPorId = {};
-        lotesCompletados += resultados.length;
-        if (informarProgreso) informarProgreso(lotesCompletados, lotes.length);
-      }
-
-      return Object.fromEntries(idsImagenes
-        .filter(id => cache.has(id))
-        .map(id => [id, cache.get(id)]));
-    }
-
-    function comprobarSignalPdf(signal) {
-      if (signal.aborted) throw new DOMException('Generación del PDF cancelada.', 'AbortError');
-    }
-
-    function comprobarGeneracionPdf(generacion) {
-      comprobarSignalPdf(generacion.controller.signal);
-    }
-
-    async function incrustarImagenPdf(documento, cache, id, imagenes) {
-      if (!id || !imagenes[id]) return null;
-      if (cache.has(id)) return cache.get(id);
-      const imagen = await documento.embedJpg(imagenes[id]);
-      cache.set(id, imagen);
-      return imagen;
-    }
-
-    function extraerIdImagenDrive(url) {
-      const coincidencia = String(url || '').match(/[?&]id=([A-Za-z0-9_-]+)/);
-      return coincidencia ? coincidencia[1] : '';
-    }
-
-    function analizarPinturaCatalogoPdf(producto) {
-      return window.analizarPinturaCatalogo(producto);
-    }
-
-    function obtenerIdImagenProductoPdf(producto) {
-      return obtenerPinturaMuestraPdf(producto)
-        ? ''
-        : extraerIdImagenDrive(obtenerImagenProductoPdf(producto));
-    }
-
     async function incrustarMuestraPinturaPdf(documento, cache, pintura) {
       const clave = `${normalizarNombreMarca(pintura.linea)}|${normalizarNombreMarca(pintura.color)}`;
       if (cache.has(clave)) return cache.get(clave);
@@ -1124,8 +849,6 @@
       canvas.width = 480;
       canvas.height = 360;
       const contexto = canvas.getContext('2d');
-      if (!contexto) throw new Error('El navegador no pudo dibujar la muestra de pintura.');
-
       const margen = 8;
       const ancho = canvas.width - margen * 2;
       const alto = canvas.height - margen * 2;
@@ -1141,30 +864,7 @@
       contexto.lineTo(margen, margen + radio);
       contexto.quadraticCurveTo(margen, margen, margen + radio, margen);
       contexto.closePath();
-
-      const colorMuestra = window.obtenerColorMuestraCatalogo(color, linea);
-      const gradiente = colorMuestra.match(/^linear-gradient\(\s*([-\d.]+)deg\s*,\s*(.*?)\s*\)$/i);
-      if (gradiente) {
-        const angulo = Number(gradiente[1]) * Math.PI / 180;
-        const direccionX = Math.sin(angulo);
-        const direccionY = -Math.cos(angulo);
-        const mitadLongitud = (
-          Math.abs(canvas.width * direccionX) +
-          Math.abs(canvas.height * direccionY)
-        ) / 2;
-        const relleno = contexto.createLinearGradient(
-          canvas.width / 2 - direccionX * mitadLongitud,
-          canvas.height / 2 - direccionY * mitadLongitud,
-          canvas.width / 2 + direccionX * mitadLongitud,
-          canvas.height / 2 + direccionY * mitadLongitud
-        );
-        const paradas = [...gradiente[2].matchAll(/(#[0-9a-f]{6})\s+([\d.]+)%/gi)];
-        if (!paradas.length) throw new Error(`No se pudo interpretar el degradado de ${color}.`);
-        paradas.forEach((parada) => relleno.addColorStop(Number(parada[2]) / 100, parada[1]));
-        contexto.fillStyle = relleno;
-      } else {
-        contexto.fillStyle = colorMuestra;
-      }
+      contexto.fillStyle = window.obtenerColorMuestraCatalogo(color, linea);
       contexto.fill();
       contexto.lineWidth = 4;
       contexto.strokeStyle = '#c9c9c9';
@@ -1174,9 +874,6 @@
 
     function convertirDataUrlABytes(dataUrl) {
       const separador = dataUrl.indexOf(',');
-      if (separador < 0 || !dataUrl.startsWith('data:image/png;base64,')) {
-        throw new Error('No se pudo preparar la muestra de pintura para el PDF.');
-      }
       const binario = atob(dataUrl.slice(separador + 1));
       const bytes = new Uint8Array(binario.length);
       for (let indice = 0; indice < binario.length; indice += 1) {
@@ -1185,20 +882,18 @@
       return bytes;
     }
 
-    function convertirImagenParaPdf(dataUrl, signal) {
+    function convertirImagenParaPdf(urlSrc, signal) {
       return new Promise((resolve, reject) => {
         const imagen = new Image();
+        imagen.crossOrigin = 'anonymous';
         const limpiar = () => signal.removeEventListener('abort', cancelar);
         const cancelar = () => {
           imagen.onload = null;
           imagen.onerror = null;
           limpiar();
-          reject(new DOMException('Generación del PDF cancelada.', 'AbortError'));
+          reject(new DOMException('Cancelado', 'AbortError'));
         };
-        if (signal.aborted) {
-          cancelar();
-          return;
-        }
+        if (signal.aborted) { cancelar(); return; }
         imagen.onload = () => {
           limpiar();
           const maximo = 480;
@@ -1207,10 +902,6 @@
           canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
           canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
           const contexto = canvas.getContext('2d');
-          if (!contexto) {
-            reject(new Error('El navegador no pudo preparar las imágenes para el PDF.'));
-            return;
-          }
           contexto.fillStyle = '#ffffff';
           contexto.fillRect(0, 0, canvas.width, canvas.height);
           contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
@@ -1218,25 +909,15 @@
         };
         imagen.onerror = () => {
           limpiar();
-          reject(new Error('No se pudo procesar una imagen del catálogo.'));
+          reject(new Error('No se pudo cargar imagen'));
         };
         signal.addEventListener('abort', cancelar, { once: true });
-        imagen.src = dataUrl;
+        imagen.src = urlSrc;
       });
     }
 
     function dibujarProductoPlantillaPdf(
-      pagina,
-      producto,
-      imagen,
-      logoMarca,
-      muestra,
-      posicionPagina,
-      altoPagina,
-      fuentes,
-      colorTexto,
-      colorBlanco,
-      colorFondoTarjetaVacia
+      pagina, producto, imagen, logoMarca, muestra, posicionPagina, altoPagina, fuentes, colorTexto, colorBlanco, colorFondoTarjetaVacia
     ) {
       const anchoTarjeta = 166.08075;
       const altoTarjeta = 202.87477;
@@ -1249,11 +930,7 @@
       const yInferiorTarjeta = altoPagina - yDesdeArriba - altoTarjeta;
       if (!producto) {
         pagina.drawRectangle({
-          x: x - 1,
-          y: yInferiorTarjeta - 1,
-          width: anchoTarjeta + 2,
-          height: altoTarjeta + 2,
-          color: colorFondoTarjetaVacia
+          x: x - 1, y: yInferiorTarjeta - 1, width: anchoTarjeta + 2, height: altoTarjeta + 2, color: colorFondoTarjetaVacia
         });
         return;
       }
@@ -1272,10 +949,7 @@
         const anchoMuestra = 124;
         const altoMuestra = 92;
         pagina.drawImage(muestra, {
-          x: x + (anchoTarjeta - anchoMuestra) / 2,
-          y: yInferiorTarjeta + 54,
-          width: anchoMuestra,
-          height: altoMuestra
+          x: x + (anchoTarjeta - anchoMuestra) / 2, y: yInferiorTarjeta + 54, width: anchoMuestra, height: altoMuestra
         });
       } else if (imagen) {
         const cajaImagen = { x: x + 10, y: yInferiorTarjeta + 32, width: anchoTarjeta - 20, height: 136 };
@@ -1292,64 +966,26 @@
       if (logoMarca) {
         const marcaProducto = String(producto.categoria || '').trim().toUpperCase();
         const xLogo = x + 6.055;
-        const separacionSegura = marcaProducto === 'LUCERNA'
-          ? 40
-          : ['TUBRICA', 'EMTOP', 'EXCELINE', 'VISALOCK'].includes(marcaProducto)
-            ? 26
-            : 8;
-        const anchoMaximoLogo = Math.max(0, Math.min(
-          anchoTarjeta - 12.11,
-          izquierdaPrecio - xLogo - separacionSegura,
-          izquierdaCodigo - xLogo - separacionSegura
-        ));
+        const separacionSegura = marcaProducto === 'LUCERNA' ? 40 : ['TUBRICA', 'EMTOP', 'EXCELINE', 'VISALOCK'].includes(marcaProducto) ? 26 : 8;
+        const anchoMaximoLogo = Math.max(0, Math.min(anchoTarjeta - 12.11, izquierdaPrecio - xLogo - separacionSegura, izquierdaCodigo - xLogo - separacionSegura));
         const ajusteVerticalLogo = marcaProducto === 'TUBRICA' ? -3 : 0;
-        const cajaLogo = {
-          x: xLogo,
-          y: yInferiorTarjeta + 4.3524 + ajusteVerticalLogo,
-          width: anchoMaximoLogo,
-          height: 20
-        };
+        const cajaLogo = { x: xLogo, y: yInferiorTarjeta + 4.3524 + ajusteVerticalLogo, width: anchoMaximoLogo, height: 20 };
         const escalaLogo = Math.min(cajaLogo.width / logoMarca.width, cajaLogo.height / logoMarca.height);
         pagina.drawImage(logoMarca, {
-          x: cajaLogo.x,
-          y: cajaLogo.y,
-          width: logoMarca.width * escalaLogo,
-          height: logoMarca.height * escalaLogo
+          x: cajaLogo.x, y: cajaLogo.y, width: logoMarca.width * escalaLogo, height: logoMarca.height * escalaLogo
         });
       }
       const tamanoTitulo = 9;
-      const lineasTitulo = envolverTextoCatalogoPdf(
-        obtenerDescripcionProductoPdf(producto),
-        fuentes.titulo,
-        tamanoTitulo,
-        anchoTarjeta - 20,
-        2
-      );
+      const lineasTitulo = envolverTextoCatalogoPdf(obtenerDescripcionProductoPdf(producto), fuentes.titulo, tamanoTitulo, anchoTarjeta - 20, 2);
       const baseTitulo = altoPagina - yDesdeArriba - 16.647;
       lineasTitulo.forEach((linea, indice) => {
         const anchoLinea = fuentes.titulo.widthOfTextAtSize(linea, tamanoTitulo);
         pagina.drawText(linea, {
-          x: x + (anchoTarjeta - anchoLinea) / 2,
-          y: baseTitulo - indice * 11,
-          size: tamanoTitulo,
-          font: fuentes.titulo,
-          color: colorTexto
+          x: x + (anchoTarjeta - anchoLinea) / 2, y: baseTitulo - indice * 11, size: tamanoTitulo, font: fuentes.titulo, color: colorTexto
         });
       });
-      pagina.drawText(textoCodigo, {
-        x: izquierdaCodigo,
-        y: yInferiorTarjeta + 21.3556,
-        size: tamanoCodigo,
-        font: fuentes.codigo,
-        color: colorTexto
-      });
-      pagina.drawText(precio, {
-        x: izquierdaPrecio,
-        y: yInferiorTarjeta + 4.3524,
-        size: tamanoPrecio,
-        font: fuentes.precio,
-        color: colorBlanco
-      });
+      pagina.drawText(textoCodigo, { x: izquierdaCodigo, y: yInferiorTarjeta + 21.3556, size: tamanoCodigo, font: fuentes.codigo, color: colorTexto });
+      pagina.drawText(precio, { x: izquierdaPrecio, y: yInferiorTarjeta + 4.3524, size: tamanoPrecio, font: fuentes.precio, color: colorBlanco });
     }
 
     function envolverTextoCatalogoPdf(texto, fuente, tamano, anchoMaximo, maxLineas) {
@@ -1362,9 +998,7 @@
           fragmentos = fragmentos.flatMap(fragmento => {
             if (fuente.widthOfTextAtSize(fragmento, tamano) <= anchoMaximo) return [fragmento];
             let indice = fragmento.length;
-            while (indice > 1 && fuente.widthOfTextAtSize(fragmento.slice(0, indice), tamano) > anchoMaximo) {
-              indice -= 1;
-            }
+            while (indice > 1 && fuente.widthOfTextAtSize(fragmento.slice(0, indice), tamano) > anchoMaximo) indice -= 1;
             return [fragmento.slice(0, indice), fragmento.slice(indice)].filter(Boolean);
           });
         }
@@ -1387,31 +1021,19 @@
       const nombre = String(producto.nombre || '').trim().toLocaleUpperCase('es');
       const empaque = String(producto.empaque || '').trim();
       if (!empaque) return nombre;
-      const normalizar = texto => texto.normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleUpperCase('es');
+      const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('es');
       const palabrasDescripcion = normalizar(nombre).split(/[^A-Z0-9]+/).filter(Boolean);
       const palabrasEmpaque = normalizar(empaque).split(/[^A-Z0-9]+/).filter(Boolean);
-      const empaqueIncluido = palabrasEmpaque.length <= palabrasDescripcion.length
-        && palabrasDescripcion.some((_, indice) =>
-          palabrasEmpaque.every((palabra, offset) => palabrasDescripcion[indice + offset] === palabra)
-        );
-      return empaqueIncluido
-        ? nombre
-        : `${nombre} (${empaque.toLocaleUpperCase('es')})`;
+      const empaqueIncluido = palabrasEmpaque.length <= palabrasDescripcion.length &&
+        palabrasDescripcion.some((_, indice) => palabrasEmpaque.every((palabra, offset) => palabrasDescripcion[indice + offset] === palabra));
+      return empaqueIncluido ? nombre : `${nombre} (${empaque.toLocaleUpperCase('es')})`;
     }
 
     function dibujarNumeroPaginaPlantillaPdf(pagina, numeroPagina, altoPagina, fuente, colorTexto) {
       const texto = String(numeroPagina).padStart(2, '0');
       const tamano = 14;
       const ancho = fuente.widthOfTextAtSize(texto, tamano);
-      pagina.drawText(texto, {
-        x: 316.707 - ancho / 2,
-        y: altoPagina - 1297.5,
-        size: tamano,
-        font: fuente,
-        color: colorTexto
-      });
+      pagina.drawText(texto, { x: 316.707 - ancho / 2, y: altoPagina - 1297.5, size: tamano, font: fuente, color: colorTexto });
     }
 
     function actualizarProgresoPdf(porcentaje, mensaje) {
@@ -1428,9 +1050,7 @@
       if (totalSegundos < 60) return `${totalSegundos} s`;
       const minutos = Math.floor(totalSegundos / 60);
       const segundosRestantes = totalSegundos % 60;
-      return segundosRestantes
-        ? `${minutos} min ${segundosRestantes} s`
-        : `${minutos} min`;
+      return segundosRestantes ? `${minutos} min ${segundosRestantes} s` : `${minutos} min`;
     }
 
     function mostrarEstadoGeneracion(mensaje, esError, esExito = false) {
@@ -1439,9 +1059,8 @@
       estado.classList.toggle('text-danger', esError);
       estado.classList.toggle('text-success', esExito);
     }
-
   </script>
   <script src="navigation.js"></script>
-  <script src="usdt-rate.js?v=12"></script>
+  <script src="usdt-rate.js?v=13"></script>
 </body>
 </html>
