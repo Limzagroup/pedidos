@@ -26,7 +26,7 @@ window.LIMZA_CONFIG = {
       .replace(/\s+/g, " ");
   }
 
-  function adaptarProducto(row) {
+  function adaptarProducto(row, indice) {
     let nombre = String(row.producto || "").trim();
     let empaque = "";
 
@@ -40,6 +40,7 @@ window.LIMZA_CONFIG = {
     }
 
     return {
+      _orden: Number.isFinite(Number(row.id)) ? Number(row.id) : indice,
       id: String(row.codigo),
       codigo: String(row.codigo),
       lista: String(row.lista || "MULTIMARCAS").toUpperCase(),
@@ -53,16 +54,34 @@ window.LIMZA_CONFIG = {
     };
   }
 
+  function ordenarCatalogoComoLista(productos) {
+    return [...productos].sort((a, b) => {
+      // 1. Mantener MULTIMARCAS primero y CEBRA después
+      const esCebraA = a.lista === "CEBRA" ? 1 : 0;
+      const esCebraB = b.lista === "CEBRA" ? 1 : 0;
+      if (esCebraA !== esCebraB) return esCebraA - esCebraB;
+
+      // 2. Dentro de CEBRA, agrupar por subcategoría (ej. Pinturas separadas de Herramientas)
+      if (esCebraA === 1) {
+        const subA = normalizarNombre(a.subcategoria || "zzz");
+        const subB = normalizarNombre(b.subcategoria || "zzz");
+        if (subA !== subB) return subA.localeCompare(subB, "es");
+      }
+
+      // 3. Respetar el orden original en que fueron cargados en la tabla
+      return a._orden - b._orden;
+    });
+  }
+
   window.LimzaDB = {
     client: db,
     async obtenerCatalogo() {
       const { data, error } = await db
         .from("catalogo")
-        .select("*")
-        .order("marca", { ascending: true })
-        .order("producto", { ascending: true });
+        .select("*");
       if (error) throw new Error("No se pudo leer el catálogo desde Supabase: " + error.message);
-      return (data || []).map(adaptarProducto);
+      const adaptados = (data || []).map((row, idx) => adaptarProducto(row, idx));
+      return ordenarCatalogoComoLista(adaptados);
     },
     async validarVendedor(nombreBuscado) {
       const objetivo = normalizarNombre(nombreBuscado);
