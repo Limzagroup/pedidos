@@ -83,8 +83,27 @@
           lastScrollTop = currentScroll <= 0 ? 0 : currentScroll;
         }, false);
       }
+      instalarAjusteTecladoMovil();
       actualizarBarraTotales();
       cargarCatalogoRemoto();
+    }
+    function instalarAjusteTecladoMovil() {
+      const barraCheckout = getById('barraCheckout');
+      if (!barraCheckout) return;
+      const actualizarPosicionBarra = () => {
+        const vv = window.visualViewport;
+        if (!vv || window.innerWidth >= 992) {
+          barraCheckout.style.bottom = '';
+          return;
+        }
+        const desplazamientoTeclado = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        barraCheckout.style.bottom = desplazamientoTeclado > 0 ? `${desplazamientoTeclado}px` : '';
+      };
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', actualizarPosicionBarra);
+        window.visualViewport.addEventListener('scroll', actualizarPosicionBarra);
+      }
+      window.addEventListener('resize', actualizarPosicionBarra);
     }
     function leerCarritoGuardado() {
       try {
