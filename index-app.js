@@ -92,18 +92,38 @@
       if (!barraCheckout) return;
       const actualizarPosicionBarra = () => {
         const vv = window.visualViewport;
-        if (!vv || window.innerWidth >= 992) {
+        if (!vv || window.innerWidth >= 992 || barraCheckout.classList.contains('d-none')) {
+          barraCheckout.style.top = '';
           barraCheckout.style.bottom = '';
           return;
         }
-        const desplazamientoTeclado = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-        barraCheckout.style.bottom = desplazamientoTeclado > 0 ? `${desplazamientoTeclado}px` : '';
+        const diferenciaAltura = window.innerHeight - vv.height;
+        const tecladoVisible = diferenciaAltura > 100 || vv.offsetTop > 0;
+        if (!tecladoVisible) {
+          barraCheckout.style.top = '';
+          barraCheckout.style.bottom = '';
+          return;
+        }
+        const altoBarra = barraCheckout.offsetHeight;
+        const topExacto = Math.max(0, Math.round(vv.offsetTop + vv.height - altoBarra));
+        barraCheckout.style.bottom = 'auto';
+        barraCheckout.style.top = `${topExacto}px`;
       };
+      window.actualizarPosicionBarraMovil = actualizarPosicionBarra;
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', actualizarPosicionBarra);
         window.visualViewport.addEventListener('scroll', actualizarPosicionBarra);
       }
       window.addEventListener('resize', actualizarPosicionBarra);
+      document.addEventListener('focusin', () => {
+        actualizarPosicionBarra();
+        setTimeout(actualizarPosicionBarra, 150);
+        setTimeout(actualizarPosicionBarra, 350);
+      });
+      document.addEventListener('focusout', () => {
+        setTimeout(actualizarPosicionBarra, 150);
+        setTimeout(actualizarPosicionBarra, 350);
+      });
     }
     function leerCarritoGuardado() {
       try {
@@ -549,6 +569,9 @@
       document.getElementById('btnAbrirModal').disabled = !carritoTieneItems;
       getById('btnAbrirPedidoDesktop').disabled = !carritoTieneItems;
       getById('btnBorrarPedido').disabled = !carritoTieneItems;
+      if (typeof window.actualizarPosicionBarraMovil === 'function') {
+        window.actualizarPosicionBarraMovil();
+      }
       renderizarResumenPedido();
     }
     function solicitarBorradoPedido() {
