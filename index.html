@@ -804,7 +804,7 @@
     .is-invalid ~ .val-feedback-invalid { display: block; color: #ef4444; }
     .order-customer-details {
       flex: 0 0 auto;
-      padding-top: 10px;
+      padding-top: 0;
     }
     .order-customer-details .order-field {
       position: relative;
@@ -881,12 +881,17 @@
       font-size: 0.65rem;
       font-weight: 400;
     }
-    .order-rif-comment-row,
     .order-zone-vendedor-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: start;
-      gap: 10px;
+      gap: 12px;
+    }
+    .order-rif-comment-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+      align-items: start;
+      gap: 12px;
     }
     .order-zone-vendedor-row .order-field {
       min-width: 0;
@@ -919,10 +924,19 @@
     #comentarioPedido {
       min-height: 46px;
     }
+    #modalFinalizar .order-summary {
+      margin-bottom: 18px !important;
+    }
     #modalFinalizar .order-customer-details {
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+    #modalFinalizar .val-feedback {
+      margin-top: 4px;
+      margin-bottom: -8px;
+      font-size: 0.75rem;
+      line-height: 1.2;
     }
     #modalFinalizar .order-customer-details > .order-field,
     #modalFinalizar .order-customer-details > .order-zone-vendedor-row,
@@ -1077,12 +1091,16 @@
         padding-right: 12px;
         padding-left: 12px;
       }
+      #modalFinalizar .order-summary {
+        margin-bottom: 18px !important;
+      }
       #modalFinalizar .order-customer-details {
-        display: grid;
-        gap: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
       }
       #modalFinalizar .modal-body {
-        padding-bottom: 8px;
+        padding-bottom: 14px;
       }
       #modalFinalizar .order-customer-details > .order-field,
       #modalFinalizar .order-customer-details > .order-rif-comment-row {
@@ -1107,8 +1125,8 @@
         padding: 0.65rem 1rem 1.1rem;
       }
       #modalFinalizar .order-summary {
-        padding: 6px 10px 8px;
-        margin-bottom: 0.6rem !important;
+        padding: 8px 12px 10px;
+        margin-bottom: 18px !important;
       }
       #modalFinalizar .order-summary-list {
         max-height: none;
@@ -1138,6 +1156,7 @@
       }
       #modalFinalizar .order-customer-details {
         padding-top: 0;
+        gap: 16px;
       }
       #modalFinalizar .order-customer-details .form-label {
         margin-bottom: 0.15rem;
@@ -1299,7 +1318,7 @@
       <div class="modal-content border-0 shadow-lg">
         <div class="modal-header border-bottom-0 pb-0">
           <div class="d-flex align-items-center gap-3">
-            <h2 class="modal-title fs-5 fw-bold text-dark mb-0" id="tituloModalFinalizar"><i class="bi bi-receipt me-2 text-primary" aria-hidden="true"></i>Revisar Pedido</h2>
+            <h2 class="modal-title fs-5 fw-bold text-dark mb-0" id="tituloModalFinalizar">Revisar Pedido</h2>
             <button type="button" id="btnBorrarPedido" class="btn btn-sm d-inline-flex align-items-center gap-1" aria-label="Borrar todo el pedido" disabled style="min-height: 32px; padding: 5px 12px; white-space: nowrap;">
               <i class="bi bi-trash3" aria-hidden="true"></i>
               <span>Borrar todo</span>
@@ -1341,7 +1360,7 @@
               </div>
               <div class="order-field order-comment-field">
                 <label for="comentarioPedido" class="form-label order-field-label fw-semibold">Comentarios <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="comentarioPedido" name="comentario" class="form-control px-3" maxlength="100" placeholder="Añade una nota a tu pedido..." autocomplete="off">
+                <input type="text" id="comentarioPedido" name="comentario" class="form-control px-3" maxlength="100" placeholder="Nota del pedido..." autocomplete="off">
               </div>
             </div>
           </form>
