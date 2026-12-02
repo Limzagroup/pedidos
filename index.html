@@ -816,26 +816,64 @@
     }
     .order-customer-details .order-field-label {
       position: absolute;
-      top: -0.48rem;
+      top: -0.45rem;
       left: 14px;
-      z-index: 1;
+      z-index: 2;
       margin: 0;
       padding: 0 6px;
+      border-radius: 6px;
       background: var(--surface);
-      font-size: 0.92rem;
-      line-height: 1.1;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1;
+      transition: color 0.18s ease;
+    }
+    .order-customer-details .order-field:focus-within .order-field-label {
+      color: var(--brand-orange);
+    }
+    .order-customer-details .order-field:has(.form-control.is-valid) .order-field-label {
+      color: #22c55e;
+    }
+    .order-customer-details .order-field:has(.form-control.is-invalid) .order-field-label {
+      color: #ef4444;
     }
     .order-customer-details .order-field .form-control {
       min-height: 46px;
       padding: 0.65rem 0.9rem;
       font-size: 1.02rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .order-customer-details .order-field .form-control::placeholder {
       font-size: 0.875rem;
     }
     #modalFinalizar .order-customer-details .form-control,
     #modalFinalizar .order-customer-details .form-control:focus {
-      background-color: transparent;
+      background-color: var(--surface) !important;
+      color: var(--text-main) !important;
+    }
+    #modalFinalizar .order-customer-details .form-control:-webkit-autofill,
+    #modalFinalizar .order-customer-details .form-control:-webkit-autofill:hover,
+    #modalFinalizar .order-customer-details .form-control:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+      box-shadow: 0 0 0 1000px var(--surface) inset !important;
+      -webkit-text-fill-color: var(--text-main) !important;
+      caret-color: var(--text-main);
+      transition: background-color 9999s ease-out 0s;
+    }
+    #modalFinalizar .order-customer-details .form-control.is-valid {
+      border-color: #22c55e !important;
+      box-shadow: none !important;
+    }
+    #modalFinalizar .order-customer-details .form-control.is-valid:focus {
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22) !important;
+    }
+    #modalFinalizar .order-customer-details .form-control.is-invalid {
+      border-color: #ef4444 !important;
+      box-shadow: none !important;
+    }
+    #modalFinalizar .order-customer-details .form-control.is-invalid:focus {
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22) !important;
     }
     .order-field-optional {
       margin-left: 2px;
@@ -884,7 +922,7 @@
     #modalFinalizar .order-customer-details {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
     }
     #modalFinalizar .order-customer-details > .order-field,
     #modalFinalizar .order-customer-details > .order-zone-vendedor-row,
@@ -1041,7 +1079,7 @@
       }
       #modalFinalizar .order-customer-details {
         display: grid;
-        gap: 12px;
+        gap: 15px;
       }
       #modalFinalizar .modal-body {
         padding-bottom: 8px;
