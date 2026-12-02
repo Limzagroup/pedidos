@@ -87,23 +87,45 @@
       actualizarBarraTotales();
       cargarCatalogoRemoto();
     }
+    let tecladoMovilAbierto = false;
     function instalarAjusteTecladoMovil() {
       const barraCheckout = getById('barraCheckout');
       if (!barraCheckout) return;
-      const actualizarPosicionBarra = () => {
-        const vv = window.visualViewport;
-        if (!vv || window.innerWidth >= 992) {
-          barraCheckout.style.bottom = '';
-          return;
-        }
-        const desplazamientoTeclado = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-        barraCheckout.style.bottom = desplazamientoTeclado > 0 ? `${desplazamientoTeclado}px` : '';
+      const esCampoTextoMovil = (el) => {
+        if (!el || window.innerWidth >= 992) return false;
+        const tag = el.tagName;
+        if (tag === 'TEXTAREA') return true;
+        if (tag !== 'INPUT') return false;
+        const tipo = (el.type || 'text').toLowerCase();
+        return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
       };
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', actualizarPosicionBarra);
-        window.visualViewport.addEventListener('scroll', actualizarPosicionBarra);
-      }
-      window.addEventListener('resize', actualizarPosicionBarra);
+      const sincronizarVisibilidadBarra = () => {
+        barraCheckout.style.top = '';
+        barraCheckout.style.bottom = '';
+        const tieneItems = Object.keys(carrito).length > 0;
+        const ocultar = !tieneItems || (tecladoMovilAbierto && window.innerWidth < 992);
+        barraCheckout.classList.toggle('d-none', ocultar);
+        barraCheckout.setAttribute('aria-hidden', String(ocultar));
+      };
+      window.actualizarPosicionBarraMovil = sincronizarVisibilidadBarra;
+      document.addEventListener('focusin', (e) => {
+        if (esCampoTextoMovil(e.target)) {
+          tecladoMovilAbierto = true;
+          sincronizarVisibilidadBarra();
+        }
+      });
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          tecladoMovilAbierto = esCampoTextoMovil(document.activeElement);
+          sincronizarVisibilidadBarra();
+        }, 120);
+      });
+      window.addEventListener('resize', () => {
+        if (!esCampoTextoMovil(document.activeElement)) {
+          tecladoMovilAbierto = false;
+        }
+        sincronizarVisibilidadBarra();
+      });
     }
     function leerCarritoGuardado() {
       try {
@@ -539,8 +561,9 @@
       });
       const barraCheckout = getById('barraCheckout');
       const carritoTieneItems = items.length > 0;
-      barraCheckout.classList.toggle('d-none', !carritoTieneItems);
-      barraCheckout.setAttribute('aria-hidden', String(!carritoTieneItems));
+      const ocultarBarra = !carritoTieneItems || (tecladoMovilAbierto && window.innerWidth < 992);
+      barraCheckout.classList.toggle('d-none', ocultarBarra);
+      barraCheckout.setAttribute('aria-hidden', String(ocultarBarra));
       document.getElementById('totalBarra').innerText = '$' + total.toFixed(2);
       const textoCantidad = `${count} ${count === 1 ? 'producto' : 'productos'}`;
       document.getElementById('itemsBarra').innerText = textoCantidad;
@@ -549,6 +572,9 @@
       document.getElementById('btnAbrirModal').disabled = !carritoTieneItems;
       getById('btnAbrirPedidoDesktop').disabled = !carritoTieneItems;
       getById('btnBorrarPedido').disabled = !carritoTieneItems;
+      if (typeof window.actualizarPosicionBarraMovil === 'function') {
+        window.actualizarPosicionBarraMovil();
+      }
       renderizarResumenPedido();
     }
     function solicitarBorradoPedido() {
