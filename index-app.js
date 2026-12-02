@@ -99,6 +99,7 @@
         const tipo = (el.type || 'text').toLowerCase();
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
       };
+      const modalDialog = document.querySelector('#modalFinalizar .order-modal-dialog');
       const sincronizarVisibilidadBarra = () => {
         barraCheckout.style.top = '';
         barraCheckout.style.bottom = '';
@@ -106,7 +107,23 @@
         const ocultar = !tieneItems || (tecladoMovilAbierto && window.innerWidth < 992);
         barraCheckout.classList.toggle('d-none', ocultar);
         barraCheckout.setAttribute('aria-hidden', String(ocultar));
+
+        if (modalDialog) {
+          const vv = window.visualViewport;
+          if (vv && tecladoMovilAbierto && window.innerWidth < 992) {
+            const margen = window.innerWidth < 576 ? 8 : 16;
+            const altoDisponible = Math.max(260, Math.round(vv.height - margen));
+            modalDialog.style.height = `${altoDisponible}px`;
+            modalDialog.style.maxHeight = `${altoDisponible}px`;
+          } else {
+            modalDialog.style.height = '';
+            modalDialog.style.maxHeight = '';
+          }
+        }
       };
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', sincronizarVisibilidadBarra);
+      }
       window.actualizarPosicionBarraMovil = sincronizarVisibilidadBarra;
       document.addEventListener('focusin', (e) => {
         if (esCampoTextoMovil(e.target)) {
