@@ -7,6 +7,10 @@
     let catalogoCacheCargado = false;
     let catalogoRenderizado = false;
     let carrito = {};
+    let secuenciaCarrito = 0;
+    function obtenerItemsCarrito() {
+      return Object.values(carrito).sort((a, b) => (a._ordenAgregado || 0) - (b._ordenAgregado || 0));
+    }
     let itemEditando = null;
     let solicitudVendedor = 0;
     let temporizadorValidacionVendedor = null;
@@ -85,8 +89,11 @@
     function leerCarritoGuardado() {
       try {
         const guardado = JSON.parse(localStorage.getItem(CACHE_CARRITO_LOCAL_KEY) || 'null');
-        if (!guardado || typeof guardado !== 'object' || Array.isArray(guardado)) return {};
-        return Object.entries(guardado).reduce((carritoRestaurado, [clave, item]) => {
+        if (!guardado || typeof guardado !== 'object') return {};
+        const entradas = Array.isArray(guardado)
+          ? guardado.map(item => [claveProducto(item || {}), item])
+          : Object.entries(guardado);
+        return entradas.reduce((carritoRestaurado, [clave, item]) => {
           const cantidad = Number(item?.cantidad);
           const precio = Number(item?.precio);
           if (
@@ -100,7 +107,12 @@
           ) {
             return carritoRestaurado;
           }
-          carritoRestaurado[clave] = { ...item, cantidad, precio };
+          const ordenPrevio = Number(item._ordenAgregado);
+          const ordenAsignado = Number.isFinite(ordenPrevio) && ordenPrevio > 0
+            ? ordenPrevio
+            : ++secuenciaCarrito;
+          if (ordenAsignado > secuenciaCarrito) secuenciaCarrito = ordenAsignado;
+          carritoRestaurado[clave] = { ...item, cantidad, precio, _ordenAgregado: ordenAsignado };
           return carritoRestaurado;
         }, {});
       } catch (err) {
@@ -110,8 +122,9 @@
     }
     function guardarCarritoLocal() {
       try {
-        if (Object.keys(carrito).length) {
-          localStorage.setItem(CACHE_CARRITO_LOCAL_KEY, JSON.stringify(carrito));
+        const itemsOrdenados = obtenerItemsCarrito();
+        if (itemsOrdenados.length) {
+          localStorage.setItem(CACHE_CARRITO_LOCAL_KEY, JSON.stringify(itemsOrdenados));
         } else {
           localStorage.removeItem(CACHE_CARRITO_LOCAL_KEY);
         }
@@ -408,7 +421,7 @@
       const prod = catalogoPorClave.get(codigo);
       itemEditando = codigo;
       if (prod && prod.disponible && !carrito[codigo]) {
-        carrito[codigo] = { ...prod, cantidad: 1 };
+        carrito[codigo] = { ...prod, cantidad: 1, _ordenAgregado: ++secuenciaCarrito };
       }
       actualizarItemUI(codigo);
       actualizarBarraTotales();
@@ -426,7 +439,8 @@
       if (!Number.isFinite(cantidad) || cantidad <= 0) {
         delete carrito[codigo];
       } else if (prod) {
-        carrito[codigo] = { ...prod, cantidad };
+        const ordenExistente = carrito[codigo]?._ordenAgregado || ++secuenciaCarrito;
+        carrito[codigo] = { ...prod, cantidad, _ordenAgregado: ordenExistente };
         mostrarAvisoToast(`${cantidad}x ${prod.nombre}`);
       }
       itemEditando = null;
@@ -452,7 +466,10 @@
         return;
       }
       const prod = catalogoPorClave.get(codigo);
-      if (prod) carrito[codigo] = { ...prod, cantidad: nuevaCant };
+      if (prod) {
+        const ordenExistente = carrito[codigo]?._ordenAgregado || ++secuenciaCarrito;
+        carrito[codigo] = { ...prod, cantidad: nuevaCant, _ordenAgregado: ordenExistente };
+      }
       actualizarItemUI(codigo);
       actualizarBarraTotales();
     }
@@ -463,7 +480,10 @@
         return;
       }
       const prod = catalogoPorClave.get(codigo);
-      if (prod) carrito[codigo] = { ...prod, cantidad };
+      if (prod) {
+        const ordenExistente = carrito[codigo]?._ordenAgregado || ++secuenciaCarrito;
+        carrito[codigo] = { ...prod, cantidad, _ordenAgregado: ordenExistente };
+      }
       actualizarItemUI(codigo);
       actualizarBarraTotales();
     }
@@ -491,7 +511,7 @@
     }
     function actualizarBarraTotales() {
       guardarCarritoLocal();
-      const items = Object.values(carrito);
+      const items = obtenerItemsCarrito();
       let total = 0;
       let count = 0;
       items.forEach(i => {
@@ -520,6 +540,7 @@
       if (!Object.keys(carrito).length) return;
       const codigos = Object.keys(carrito);
       carrito = {};
+      secuenciaCarrito = 0;
       itemEditando = null;
       codigos.forEach(actualizarItemUI);
       actualizarBarraTotales();
@@ -533,7 +554,7 @@
       setTimeout(() => { toast.classList.remove('show'); }, 2000);
     }
     function abrirModalFinalizar() {
-      const items = Object.values(carrito);
+      const items = obtenerItemsCarrito();
       if (items.length === 0) return;
       renderizarResumenPedido();
       revisarTodosLosCampos();
@@ -542,7 +563,7 @@
     function renderizarResumenPedido() {
       const contenedores = [getById('modalListaItems'), getById('desktopListaItems')];
       const filas = document.createDocumentFragment();
-      const items = Object.values(carrito);
+      const items = obtenerItemsCarrito();
       let total = 0;
       if (!items.length) {
         const vacio = document.createElement('p');
@@ -852,7 +873,7 @@
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Enviando pedido...';
       document.getElementById('formularioPedido').setAttribute('aria-busy', 'true');
-      const items = Object.values(carrito);
+      const items = obtenerItemsCarrito();
       const resumenTexto = items.map(i => `${i.cantidad}x [${i.categoria || 'General'} - COD ${i.codigo}] ${i.nombre}${i.empaque ? ` (${i.empaque})` : ''} ($${(i.precio * i.cantidad).toFixed(2)})`).join("\n");
       const total = items.reduce((acc, i) => acc + (i.precio * i.cantidad), 0);
       const itemsDetalle = items.map(i => ({codigo: i.codigo, nombre: i.nombre, categoria: i.categoria, empaque: i.empaque, cantidad: i.cantidad, precio: i.precio}));
@@ -923,6 +944,7 @@
             'exito'
           );
           carrito = {};
+          secuenciaCarrito = 0;
           itemEditando = null;
           document.getElementById('formularioPedido').reset();
           document.querySelectorAll('.is-valid, .is-invalid').forEach(el => {
