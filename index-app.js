@@ -456,7 +456,7 @@
             </button>
             <div class="qty-editor-pill" role="group" aria-label="Cantidad de ${prod.nombre}">
                 <button class="qty-btn qty-decrease-button" type="button" aria-label="Reducir cantidad de ${prod.nombre}">−</button>
-                <input type="number" id="input-qty-${codigo}" class="qty-input" value="${displayCant}" min="1" onchange="establecerCantidadManual('${codigo}', this.value)" aria-label="Cantidad de ${prod.nombre}">
+                <input type="number" id="input-qty-${codigo}" class="qty-input" value="${displayCant}" min="1" oninput="sincronizarCantidadEnVivo('${codigo}', this.value)" onchange="establecerCantidadManual('${codigo}', this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();finalizarEdicionItem('${codigo}');}" aria-label="Cantidad de ${prod.nombre}">
                 <button class="qty-btn qty-increase-button" type="button" aria-label="Aumentar cantidad de ${prod.nombre}">+</button>
               <button class="qty-editor-confirm" type="button"
                       onclick="finalizarEdicionItem('${codigo}')" title="Confirmar cantidad" aria-label="Confirmar cantidad de ${prod.nombre}">
@@ -531,6 +531,16 @@
       actualizarItemUI(codigo);
       actualizarBarraTotales();
     }
+    function sincronizarCantidadEnVivo(codigo, valor) {
+      const cantidad = Number.parseInt(valor, 10);
+      if (!Number.isFinite(cantidad) || cantidad <= 0) return;
+      const prod = catalogoPorClave.get(codigo);
+      if (prod) {
+        const ordenExistente = carrito[codigo]?._ordenAgregado || ++secuenciaCarrito;
+        carrito[codigo] = { ...prod, cantidad, _ordenAgregado: ordenExistente };
+        actualizarBarraTotales();
+      }
+    }
     function establecerCantidadManual(codigo, valor) {
       const cantidad = Number.parseInt(valor, 10);
       if (!Number.isFinite(cantidad) || cantidad <= 0) {
@@ -542,7 +552,9 @@
         const ordenExistente = carrito[codigo]?._ordenAgregado || ++secuenciaCarrito;
         carrito[codigo] = { ...prod, cantidad, _ordenAgregado: ordenExistente };
       }
-      actualizarItemUI(codigo);
+      if (itemEditando !== codigo) {
+        actualizarItemUI(codigo);
+      }
       actualizarBarraTotales();
     }
     function eliminarProducto(codigo) {
