@@ -493,9 +493,10 @@
         const todos = await window.LimzaDB.obtenerCatalogo();
         const lista = todos.filter(p => esProductoValido(p) && p.disponible);
         if (!lista.length) throw new Error('El catálogo no contiene productos publicados.');
+        const cambio = !cache || JSON.stringify(lista) !== JSON.stringify(cache);
         productos = lista;
         guardarCache(lista);
-        renderizarCatalogo();
+        if (cambio) renderizarCatalogo();
       } catch (error) {
         const mensaje = cache
           ? 'No se pudo actualizar el catálogo. Se muestra la última versión guardada en este dispositivo.'
@@ -552,21 +553,62 @@
       filtrarCatalogo();
     }
 
+    let observadorCargaProgresiva = null;
     function renderizarProductos(lista) {
       const contenedor = getById('contenedorProductos');
+      if (observadorCargaProgresiva) {
+        observadorCargaProgresiva.disconnect();
+        observadorCargaProgresiva = null;
+      }
       contenedor.replaceChildren();
       if (!lista.length) {
         mostrarMensaje('No se encontraron productos coincidentes.', false);
         return;
       }
       mostrarMensaje('', false);
-      const tarjetas = document.createDocumentFragment();
-      construirTarjetasCatalogo(lista).forEach(elemento => {
-        tarjetas.appendChild(elemento.tipo === 'pintura'
-          ? crearTarjetaPintura(elemento)
-          : crearTarjetaProducto(elemento.producto));
-      });
-      contenedor.appendChild(tarjetas);
+      const elementos = construirTarjetasCatalogo(lista);
+      const LOTE_INICIAL = 18;
+      const LOTE_SIGUIENTE = 18;
+      let indiceRender = 0;
+
+      const anexarLote = (cantidad) => {
+        const fin = Math.min(indiceRender + cantidad, elementos.length);
+        if (indiceRender >= fin) return;
+        const fragmento = document.createDocumentFragment();
+        for (let i = indiceRender; i < fin; i++) {
+          const elemento = elementos[i];
+          const cardCol = elemento.tipo === 'pintura'
+            ? crearTarjetaPintura(elemento, i < 6)
+            : crearTarjetaProducto(elemento.producto, i < 6);
+          fragmento.appendChild(cardCol);
+        }
+        indiceRender = fin;
+        contenedor.appendChild(fragmento);
+      };
+
+      anexarLote(LOTE_INICIAL);
+
+      if (indiceRender < elementos.length) {
+        const centinela = document.createElement('div');
+        centinela.className = 'col-12';
+        centinela.style.height = '1px';
+        centinela.setAttribute('aria-hidden', 'true');
+        contenedor.appendChild(centinela);
+
+        observadorCargaProgresiva = new IntersectionObserver((entradas) => {
+          if (!entradas.some(e => e.isIntersecting)) return;
+          centinela.remove();
+          anexarLote(LOTE_SIGUIENTE);
+          if (indiceRender < elementos.length) {
+            contenedor.appendChild(centinela);
+          } else if (observadorCargaProgresiva) {
+            observadorCargaProgresiva.disconnect();
+            observadorCargaProgresiva = null;
+          }
+        }, { rootMargin: '600px 0px' });
+
+        observadorCargaProgresiva.observe(centinela);
+      }
     }
 
     function construirTarjetasCatalogo(lista) {
@@ -618,12 +660,12 @@
         .toLocaleUpperCase();
     }
 
-    function crearTarjetaProducto(producto) {
+    function crearTarjetaProducto(producto, prioritaria = false) {
       const columna = document.createElement('div');
       columna.className = 'col-6 col-md-4';
       const tarjeta = document.createElement('article');
       tarjeta.className = 'card card-product d-flex flex-column p-3 mb-1';
-      tarjeta.appendChild(crearImagenProducto(producto));
+      tarjeta.appendChild(crearImagenProducto(producto, prioritaria));
       const nombre = document.createElement('div');
       nombre.className = `product-name${producto.empaque ? ' product-name-with-empaque' : ' mb-3'}`;
       nombre.textContent = producto.nombre;
@@ -649,7 +691,7 @@
       return columna;
     }
 
-    function crearTarjetaPintura(grupo) {
+    function crearTarjetaPintura(grupo, prioritaria = false) {
       const columna = document.createElement('div');
       columna.className = 'col-6 col-md-4';
       const tarjeta = document.createElement('article');
@@ -660,7 +702,7 @@
         colores[0] ||
         { nombre: '', productos: grupo.productosSinColor };
       let presentacionSeleccionada = '';
-      const imagenInicial = crearImagenProducto(colorSeleccionado.productos[0]);
+      const imagenInicial = crearImagenProducto(colorSeleccionado.productos[0], prioritaria);
       tarjeta.appendChild(imagenInicial);
       const lineaNombre = document.createElement('div');
       lineaNombre.className = 'product-name mb-2';
@@ -856,14 +898,20 @@
       return boton;
     }
 
-    function crearImagenProducto(producto) {
+    function crearImagenProducto(producto, prioritaria = false) {
       const urlImagen = obtenerUrlImagen(producto && producto.imagen);
       if (urlImagen) {
         const imagen = document.createElement('img');
         imagen.className = 'product-photo';
+        imagen.decoding = 'async';
+        if (prioritaria) {
+          imagen.loading = 'eager';
+          imagen.fetchPriority = 'high';
+        } else {
+          imagen.loading = 'lazy';
+        }
         imagen.src = urlImagen;
         imagen.alt = producto.nombre || '';
-        imagen.loading = 'lazy';
         imagen.addEventListener('error', () => {
           imagen.replaceWith(crearImagenAlternativa());
         }, { once: true });
