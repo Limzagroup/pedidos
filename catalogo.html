@@ -14,39 +14,42 @@
     html { scrollbar-gutter: stable; }
     :root {
       color-scheme: dark;
-      --navbar-bg: #000000;
-      --bg-color: #121212;
-      --surface: #181818;
-      --text-main: #f5f5f5;
-      --text-muted: #b3b3b3;
-      --border-color: #333333;
+      --navbar-bg: #0c0d0e;
+      --bg-color: #131314;
+      --surface: #1e1f20;
+      --surface-elevated: #282a2c;
+      --text-main: #e3e3e3;
+      --text-muted: #9aa0a6;
+      --border-color: #2e3033;
       --brand-orange: #f97316;
       --brand-orange-hover: #ea580c;
-      --brand-orange-light: #2b1d13;
+      --brand-orange-light: rgba(249, 115, 22, 0.16);
     }
     body {
       min-height: 100vh;
-      padding-bottom: 24px;
+      padding-bottom: 28px;
       background: var(--bg-color);
       color: var(--text-main);
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     body.light-mode {
       color-scheme: light;
-      --bg-color: #f5f5f5;
+      --navbar-bg: #0c0d0e;
+      --bg-color: #f8fafd;
       --surface: #ffffff;
-      --text-main: #191919;
-      --text-muted: #6b6b6b;
-      --border-color: #e5e5e5;
-      --brand-orange-light: #fff3e8;
-      background: linear-gradient(180deg, #f0f0f0 0, #f7f7f7 280px, #f5f5f5 100%);
+      --surface-elevated: #eef2f6;
+      --text-main: #1f1f1f;
+      --text-muted: #5f6368;
+      --border-color: #e0e3e7;
+      --brand-orange-light: rgba(249, 115, 22, 0.13);
+      background: var(--bg-color);
     }
     .text-primary { color: var(--brand-orange) !important; }
     .navbar {
       z-index: 1050;
-      border-bottom: 3px solid var(--brand-orange);
+      border-bottom: 2px solid var(--brand-orange);
       background: var(--navbar-bg);
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
     }
     .navbar-actions {
       position: absolute;
@@ -66,7 +69,7 @@
       position: sticky;
       top: 85px;
       z-index: 1030;
-      padding: 15px 0 10px;
+      padding: 14px 0 10px;
       background: transparent;
       transition: clip-path 0.18s ease-out;
       clip-path: inset(0 0 0 0);
@@ -79,16 +82,16 @@
       display: flex;
       align-items: center;
       padding: 4px 18px;
-      border: 1px solid #3a3a3a;
-      border-radius: 50px;
-      background: #242424;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-      transition: all 0.3s ease;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
     .modern-search-wrapper:focus-within {
       border-color: var(--brand-orange);
-      background: #2a2a2a;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      background: var(--surface-elevated);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
     }
     .modern-search-input {
       flex-grow: 1;
@@ -96,7 +99,7 @@
       border: 0;
       outline: 0;
       background: transparent;
-      color: #ffffff;
+      color: var(--text-main);
       font-size: 0.95rem;
       appearance: none;
       -webkit-appearance: none;
@@ -110,7 +113,7 @@
     }
     .modern-search-input::placeholder,
     .modern-search-icon {
-      color: #b3b3b3;
+      color: var(--text-muted);
     }
     .modern-search-icon { font-size: 1.1rem; }
     .modern-search-clear {
@@ -120,61 +123,55 @@
       justify-content: center;
       padding: 0;
       border: 0;
+      border-radius: 999px;
       background: transparent;
-      color: #cbd5e1;
+      color: var(--text-muted);
       font-size: 1.2rem;
       cursor: pointer;
-      transition: color 0.2s;
+      transition: color 0.2s ease, background-color 0.2s ease;
     }
-    .modern-search-clear:hover { color: #ef4444; }
+    .modern-search-clear:hover { color: #ef4444; background: var(--brand-orange-light); }
     body.light-mode .modern-search-wrapper {
       border-color: transparent;
-      background: #ffffff;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      background: var(--surface-elevated);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
     body.light-mode .modern-search-wrapper:focus-within {
       border-color: var(--brand-orange);
       background: #ffffff;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-    body.light-mode .modern-search-input {
-      color: #191919;
-    }
-    body.light-mode .modern-search-input::placeholder,
-    body.light-mode .modern-search-icon {
-      color: #777777;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     }
     .catalog-grid { --bs-gutter-y: 1.25rem; }
     .card-product {
       height: 100%;
-      border: 1px solid transparent;
-      border-radius: 18px;
-      background: #1e1e1e;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
     }
     .card-product:hover {
-      border-color: #64748b;
-      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.18);
+      border-color: color-mix(in srgb, var(--brand-orange) 55%, var(--border-color));
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
       transform: translateY(-2px);
     }
     body.light-mode .card-product {
-      border-color: transparent;
-      border-radius: 18px;
-      background: #ffffff;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      border-color: var(--border-color);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
     }
     body.light-mode .card-product:hover {
-      border-color: #e5e5e5;
-      background: #ffffff;
-      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.18);
+      border-color: color-mix(in srgb, var(--brand-orange) 45%, var(--border-color));
+      background: var(--surface);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
     }
     .product-photo-frame {
       position: relative;
       width: 100%;
       height: 190px;
       margin: 0 0 12px;
-      border-radius: 12px;
+      border-radius: 14px;
       background: #ffffff;
       overflow: hidden;
     }
@@ -209,22 +206,23 @@
       align-items: center;
       justify-content: center;
       margin-bottom: 12px;
-      border-radius: 12px;
-      background: var(--bg-color);
+      border-radius: 14px;
+      background: var(--surface-elevated);
       color: var(--text-muted);
       font-size: 2rem;
     }
     .product-code {
       color: var(--text-muted);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
+      letter-spacing: 0.02em;
       white-space: nowrap;
     }
     .product-name {
       min-height: 2.7rem;
       overflow-wrap: anywhere;
       color: var(--text-main);
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       font-weight: 700;
       line-height: 1.35;
     }
@@ -237,10 +235,15 @@
       margin-bottom: 4px !important;
     }
     .product-brand {
+      display: inline-flex;
+      align-items: center;
       max-width: 70%;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--brand-orange-light);
       overflow-wrap: anywhere;
       color: var(--brand-orange);
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       font-weight: 700;
     }
     .paint-color-name,
@@ -248,12 +251,13 @@
       min-height: 1.6rem;
       margin: 2px 0 8px;
       color: var(--text-main);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
     .paint-product .paint-color-name { margin-top: 0; }
     .product-empaque {
       min-height: 1.6rem;
       margin: 0 0 8px;
+      color: var(--text-muted);
     }
     .paint-swatch-menu {
       display: flex;
@@ -264,7 +268,7 @@
       padding: 2px;
       border: 1px solid var(--border-color);
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--surface-elevated);
     }
     .paint-swatches {
       display: flex;
@@ -282,8 +286,8 @@
     .paint-swatches-single .paint-swatch[aria-pressed="true"] { transform: none; }
     .paint-scroll-button {
       display: inline-flex;
-      flex: 0 0 26px;
-      width: 26px;
+      flex: 0 0 28px;
+      width: 28px;
       height: 30px;
       align-items: center;
       justify-content: center;
@@ -314,21 +318,22 @@
       width: 34px;
       height: 34px;
       padding: 0;
-      border: 1px solid transparent;
+      border: 2px solid transparent;
       border-radius: 50%;
       background: var(--swatch-color, #d1d5db);
       cursor: pointer;
-      transition: transform 0.18s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .paint-swatch-black { border-color: #fff; }
+    .paint-swatch-black { border-color: rgba(255, 255, 255, 0.65); }
     .paint-swatch[aria-pressed="true"] {
       position: relative;
       z-index: 1;
-      transform: scale(1.18);
+      border-color: var(--brand-orange);
+      transform: scale(1.16);
     }
     .paint-swatch:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: 0;
+      outline: 2px solid var(--brand-orange);
+      outline-offset: 2px;
     }
     .paint-presentations {
       display: grid;
@@ -338,14 +343,17 @@
     }
     .paint-presentation {
       min-height: 38px;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border: 0;
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--surface-elevated);
       color: var(--text-main);
       font: inherit;
+      font-weight: 600;
       box-shadow: inset 0 0 0 1px var(--border-color);
       line-height: 1.15;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
     .paint-presentation[aria-pressed="true"] {
       background: var(--brand-orange);
@@ -354,6 +362,7 @@
     }
     .paint-presentation:hover:not([aria-pressed="true"]) {
       background: var(--brand-orange-light);
+      color: var(--brand-orange);
       box-shadow: inset 0 0 0 1px var(--brand-orange);
     }
     .product-card-footer {
@@ -371,25 +380,25 @@
     }
     .product-price {
       color: var(--text-main);
-      font-size: calc(1.5rem + 2px);
-      font-weight: 500;
+      font-size: calc(1.45rem + 2px);
+      font-weight: 700;
       line-height: 1;
       white-space: nowrap;
     }
     @media (max-width: 575.98px) {
-      .catalog-grid { --bs-gutter-x: 0.6rem; --bs-gutter-y: 0.75rem; }
-      .card-product { padding: 0.75rem !important; border-radius: 14px; }
+      .catalog-grid { --bs-gutter-x: 0.65rem; --bs-gutter-y: 0.8rem; }
+      .card-product { padding: 0.8rem !important; border-radius: 16px; }
       .product-photo-frame,
       .product-photo-fallback {
         height: 130px;
         margin-bottom: 8px;
-        border-radius: 9px;
+        border-radius: 11px;
       }
-      .product-brand { max-width: 75%; font-size: 0.72rem; }
+      .product-brand { max-width: 75%; padding: 3px 8px; font-size: 0.7rem; }
       .product-name {
         min-height: 2.45rem;
         margin-bottom: 0.5rem !important;
-        font-size: 0.84rem;
+        font-size: 0.85rem;
         line-height: 1.3;
       }
       .paint-color-name,
@@ -398,7 +407,7 @@
       .paint-swatches { gap: 9px; min-height: 34px; padding: 4px 8px; }
       .paint-swatch { flex-basis: 27px; width: 27px; height: 27px; }
       .paint-presentations { gap: 5px; margin-bottom: 9px; }
-      .paint-presentation { min-height: 33px; padding: 4px 5px; font-size: 0.76rem; }
+      .paint-presentation { min-height: 33px; padding: 4px 6px; font-size: 0.76rem; }
       .product-card-footer { flex-wrap: wrap; row-gap: 0.4rem; }
       .product-price { font-size: calc(1.15rem + 2px); }
       .product-code { font-size: 0.66rem; }
@@ -646,7 +655,7 @@
     function normalizarNombre(texto) {
       return String(texto || '')
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .trim()
         .toLocaleUpperCase();
     }

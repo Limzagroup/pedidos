@@ -24,64 +24,229 @@
   <style>
     html { scrollbar-gutter: stable; }
     :root {
-      --navbar-bg: #000000;
-      --bg-color: #e9ecef;
+      color-scheme: dark;
+      --navbar-bg: #0c0d0e;
+      --bg-color: #131314;
+      --surface: #1e1f20;
+      --surface-elevated: #282a2c;
+      --surface-hover: #252729;
+      --text-main: #e3e3e3;
+      --text-muted: #9aa0a6;
+      --border-color: #2e3033;
       --brand-orange: #f97316;
       --brand-orange-hover: #ea580c;
-      --brand-orange-light: #fff7ed;
+      --brand-orange-light: rgba(249, 115, 22, 0.15);
+      --brand-orange-tint: #261d17;
+      --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.35);
     }
     body {
+      min-height: 100vh;
       background-color: var(--bg-color);
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #334155;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      padding-bottom: calc(108px + env(safe-area-inset-bottom));
+      line-height: 1.5;
+    }
+    .navbar {
+      background-color: var(--navbar-bg) !important;
+      border-bottom: 2px solid var(--brand-orange) !important;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+      z-index: 1050;
     }
     .navbar-brand { font-weight: 700; letter-spacing: -0.5px; }
+    .navbar-actions {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
     .text-primary { color: var(--brand-orange) !important; }
     .bg-primary { background-color: var(--brand-orange) !important; color: #ffffff !important; }
+    .text-dark { color: var(--text-main) !important; }
+    .text-muted { color: var(--text-muted) !important; }
     .btn-primary {
       background-color: var(--brand-orange) !important;
       border-color: var(--brand-orange) !important;
       color: #ffffff !important;
+      border-radius: 999px !important;
+      transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
     }
     .btn-primary:hover, .btn-primary:active, .btn-primary:focus {
       background-color: var(--brand-orange-hover) !important;
       border-color: var(--brand-orange-hover) !important;
-      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25) !important;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.28) !important;
     }
     .btn-outline-primary {
       color: var(--brand-orange) !important;
       border-color: var(--brand-orange) !important;
+      border-radius: 999px !important;
     }
     .btn-outline-primary:hover, .btn-outline-primary:active, .btn-outline-primary:focus {
       background-color: var(--brand-orange) !important;
       color: #ffffff !important;
-      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25) !important;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.28) !important;
+    }
+    .btn-light {
+      color: var(--text-muted) !important;
+      background: var(--surface-elevated) !important;
+      border-color: var(--border-color) !important;
     }
     .spinner-border.text-primary { color: var(--brand-orange) !important; }
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 2000;
+      padding: 10px 16px;
+      color: #ffffff;
+      background: var(--navbar-bg);
+      border-radius: 999px;
+      transform: translateY(-150%);
+    }
+    .skip-link:focus {
+      transform: translateY(0);
+      color: #ffffff;
+    }
+    :focus-visible {
+      outline: 3px solid var(--brand-orange);
+      outline-offset: 3px;
+      box-shadow: var(--focus-ring);
+    }
+    .btn, .form-control, .qty-btn, .modern-search-clear {
+      min-height: 44px;
+    }
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    /* Barra de búsqueda flotante estilo píldora M3 */
+    .search-container {
+      position: sticky;
+      top: 85px;
+      z-index: 1030;
+      background-color: transparent;
+      padding-top: 14px;
+      padding-bottom: 10px;
+      transition: clip-path 0.18s ease-out;
+      clip-path: inset(0 0 0 0);
+    }
+    .search-container.hidden {
+      clip-path: inset(0 0 100% 0);
+      pointer-events: none;
+    }
+    .modern-search-wrapper {
+      display: flex;
+      align-items: center;
+      background-color: var(--surface);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 4px 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .modern-search-wrapper:focus-within {
+      background-color: var(--surface-elevated);
+      border-color: var(--brand-orange);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+    }
+    .modern-search-input {
+      border: none;
+      background: transparent;
+      flex-grow: 1;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      color: var(--text-main);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .modern-search-input:focus,
+    .qty-input:focus {
+      outline: none;
+    }
+    .modern-search-input:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+    .modern-search-input::-webkit-search-cancel-button,
+    .modern-search-input::-webkit-search-decoration,
+    .modern-search-input::-webkit-search-results-button,
+    .modern-search-input::-webkit-search-results-decoration {
+      display: none;
+      -webkit-appearance: none;
+    }
+    .modern-search-input::placeholder,
+    .modern-search-icon {
+      color: var(--text-muted);
+    }
+    .modern-search-icon {
+      font-size: 1.1rem;
+    }
+    .modern-search-clear {
+      min-width: 44px;
+      background: none;
+      border: none;
+      border-radius: 999px;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+    .modern-search-clear:hover {
+      color: #ef4444;
+      background: var(--brand-orange-light);
+    }
+    /* Tarjetas de producto Material Design 3 */
     .card-product {
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      background: #ffffff;
+      height: 100%;
+      color: var(--text-main);
+      background: var(--surface);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+    }
+    .card-product:not(.out-of-stock):hover {
+      background: var(--surface-hover);
+      border-color: color-mix(in srgb, var(--brand-orange) 50%, var(--border-color));
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
     }
     .card-product.in-cart {
+      background: var(--brand-orange-tint);
       border-color: var(--brand-orange);
-      background-color: var(--brand-orange-light);
-      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.08);
+      box-shadow: 0 4px 16px rgba(249, 115, 22, 0.14);
     }
     .card-product.out-of-stock {
-      background: #f8fafc;
+      opacity: 0.72;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-color: var(--border-color);
     }
     .badge-cat {
-      background-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--brand-orange-light);
       color: var(--brand-orange);
-      font-weight: 600;
-      font-size: 0.75rem;
-      border-radius: 0;
-      padding: 0;
+      font-weight: 700;
+      font-size: 0.74rem;
+      letter-spacing: 0.01em;
     }
     .price-tag {
-      color: #0f172a;
-      font-size: 1.25rem;
+      color: var(--text-main);
+      font-size: 1.32rem;
+      font-weight: 700;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
     }
     .qty-control-box {
       display: flex;
@@ -91,18 +256,18 @@
       min-width: 120px;
       background: var(--brand-orange);
       border: 1px solid var(--brand-orange);
-      border-radius: 50px;
+      border-radius: 999px;
       overflow: hidden;
       height: 44px;
       padding: 2px 5px;
-      box-shadow: 0 2px 6px rgba(249, 115, 22, 0.18);
+      box-shadow: 0 2px 8px rgba(249, 115, 22, 0.22);
     }
     .qty-btn {
-      width: 24px;
-      min-width: 24px;
+      width: 26px;
+      min-width: 26px;
       height: 28px;
       min-height: 28px;
-      flex: 0 0 24px;
+      flex: 0 0 26px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -119,23 +284,23 @@
       user-select: none;
     }
     .qty-btn:hover, .qty-btn:active {
-      background: transparent;
-      color: rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
       box-shadow: none;
     }
     .qty-btn.is-pressed:not(:disabled) {
-      color: #191919;
+      color: #131314;
     }
     .qty-input {
       width: 48px;
       min-width: 48px;
-      height: 26px;
+      height: 28px;
       border: none;
-      border-radius: 6px;
+      border-radius: 999px;
       text-align: center;
       font-weight: 700;
-      background: #ffffff;
-      color: #0f172a;
+      background: var(--surface);
+      color: var(--text-main);
       outline: none;
       font-size: 0.95rem;
       padding: 0;
@@ -147,33 +312,171 @@
       margin: 0;
       -webkit-appearance: none;
     }
+    .qty-editor-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 182px;
+      height: 44px;
+      padding: 2px 6px;
+      overflow: hidden;
+      border: 1px solid var(--brand-orange);
+      border-radius: 999px;
+      background: var(--brand-orange);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.24);
+    }
+    .qty-editor-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .qty-editor-delete {
+      width: 40px;
+      min-width: 40px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      border-radius: 50%;
+      background: var(--surface);
+      color: #ef4444;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .qty-editor-delete:hover,
+    .qty-editor-delete:active {
+      border-color: #dc3545;
+      background: #dc3545;
+      color: #ffffff;
+    }
+    .qty-editor-confirm {
+      width: 32px;
+      min-width: 32px;
+      height: 32px;
+      min-height: 32px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 1.1rem;
+    }
+    .qty-editor-pill .qty-input {
+      width: 56px;
+      min-width: 56px;
+    }
+    .qty-editor-confirm:hover,
+    .qty-editor-confirm:active {
+      background: rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+    }
+    .qty-editor-pill .qty-btn {
+      height: 28px;
+      min-height: 28px;
+    }
+    .btn.btn-delete-icon {
+      min-height: 34px;
+    }
+    .btn-delete-icon {
+      width: 34px;
+      min-width: 34px;
+      height: 34px;
+      min-height: 34px;
+      flex: 0 0 34px;
+      padding: 0;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+    /* Barra inferior flotante Material Design 3 */
     .bottom-checkout-bar {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
-      padding: 14px 16px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      left: 10px;
+      right: 10px;
+      background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
+      padding: 12px 16px;
       z-index: 1040;
     }
+    .bottom-checkout-bar .container {
+      padding-right: 4px !important;
+      padding-left: 4px !important;
+    }
+    .checkout-summary {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .checkout-figures {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 0.5rem;
+    }
+    #totalBarra,
+    #itemsBarra,
+    #btnAbrirModal {
+      white-space: nowrap;
+    }
+    #totalBarra {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+    #itemsBarra {
+      background: var(--brand-orange-light) !important;
+      color: var(--brand-orange) !important;
+      font-weight: 700;
+      border: 0;
+    }
+    #btnAbrirModal {
+      flex: 0 0 auto;
+      border-radius: 999px !important;
+      min-width: 132px;
+      min-height: 44px;
+      justify-content: center;
+    }
+    .checkout-review-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+    .checkout-review-arrow {
+      font-size: 1.5rem;
+      line-height: 1;
+      -webkit-text-stroke: 0.4px currentColor;
+    }
+    #btnAbrirModal span {
+      font-size: 1.08rem;
+    }
+    /* Toast flotante tipo píldora M3 */
     .toast-aviso {
       position: fixed;
       top: 90px;
       left: 50%;
       transform: translateX(-50%);
-      background: #000000;
-      color: white;
-      padding: 12px 24px;
-      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px 22px;
+      border-radius: 999px;
       font-size: 0.9rem;
-      font-weight: 500;
+      font-weight: 600;
       z-index: 2000;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
       text-align: center;
       width: max-content;
       max-width: 90%;
@@ -182,89 +485,16 @@
       opacity: 1;
       transform: translate(-50%, 5px);
     }
-    /* Restauración de las clases del Modal de Pedidos (Vitales para el formulario) */
-    .val-feedback {
-      font-size: 0.75rem;
-      margin-top: 3px;
-      display: none;
-    }
-    .is-invalid ~ .val-feedback-invalid { display: block; color: #dc3545; }
-    /* Recalibración de la barra de búsqueda para despejar el logotipo */
-    .search-container {
-      position: sticky;
-      top: 85px;
-      z-index: 1030;
-      background-color: transparent;
-      padding-top: 15px;
-      padding-bottom: 10px;
-      transition: clip-path 0.18s ease-out;
-      clip-path: inset(0 0 0 0);
-    }
-    .search-container.hidden {
-      clip-path: inset(0 0 100% 0);
-      pointer-events: none;
-    }
-    .modern-search-wrapper {
-      display: flex;
-      align-items: center;
-      background-color: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 50px;
-      padding: 4px 18px;
-      box-shadow: none;
-      transition: all 0.3s ease;
-    }
-    .modern-search-wrapper:focus-within {
-      border-color: var(--brand-orange);
-      box-shadow: none;
-    }
-    .modern-search-input {
-      border: none;
-      background: transparent;
-      flex-grow: 1;
-      padding: 10px 12px;
-      font-size: 0.95rem;
-      outline: none;
-      color: #0f172a;
-      appearance: none;
-      -webkit-appearance: none;
-    }
-    .modern-search-input::-webkit-search-cancel-button,
-    .modern-search-input::-webkit-search-decoration,
-    .modern-search-input::-webkit-search-results-button,
-    .modern-search-input::-webkit-search-results-decoration {
-      display: none;
-      -webkit-appearance: none;
-    }
-    .modern-search-input::placeholder {
-      color: #94a3b8;
-    }
-    .modern-search-icon {
-      color: #64748b;
-      font-size: 1.1rem;
-    }
-    .modern-search-clear {
-      background: none;
-      border: none;
-      color: #cbd5e1;
-      font-size: 1.2rem;
-      cursor: pointer;
-      padding: 0;
-      display: flex;
-      transition: color 0.2s;
-    }
-    .modern-search-clear:hover {
-      color: #ef4444;
-    }
+    /* Resumen del pedido y panel lateral */
     .order-summary {
       display: flex;
       flex: 1 1 0%;
       flex-direction: column;
       min-height: 0;
       overflow: hidden;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
       padding: 8px 16px 14px;
     }
     .order-summary-list {
@@ -283,7 +513,7 @@
       width: 5px;
     }
     .order-summary-list::-webkit-scrollbar-thumb {
-      border-radius: 5px;
+      border-radius: 999px;
       background: var(--brand-orange);
     }
     .order-summary-row {
@@ -292,14 +522,14 @@
       gap: 6px 12px;
       align-items: center;
       padding: 10px 0;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border-color);
     }
     .order-summary-row:last-child {
       border-bottom: 0;
     }
     .order-summary-name {
       min-width: 0;
-      color: #0f172a;
+      color: var(--text-main);
       font-weight: 600;
       overflow-wrap: anywhere;
     }
@@ -308,15 +538,16 @@
     }
     .order-summary-meta {
       margin-top: 3px;
-      color: #64748b;
+      color: var(--text-muted);
       font-size: 0.78rem;
       line-height: 1.35;
       overflow-wrap: anywhere;
     }
     .order-summary-subtotal {
-      color: #334155;
+      color: var(--text-main);
       font-weight: 700;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     .order-summary-actions {
       grid-column: 1 / -1;
@@ -331,9 +562,9 @@
       gap: 10px;
       min-height: 38px;
       padding: 3px 6px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-color);
       border-radius: 999px;
-      background: #f8fafc;
+      background: var(--surface-elevated);
     }
     .order-qty-button {
       width: 32px;
@@ -344,8 +575,9 @@
       align-items: center;
       justify-content: center;
       border: 0;
+      border-radius: 50%;
       background: transparent;
-      color: #191919;
+      color: var(--text-main);
       box-shadow: none;
     }
     .order-qty-button span {
@@ -359,25 +591,21 @@
       line-height: 1;
     }
     .order-qty-button:hover:not(:disabled) {
-      background: transparent;
+      background: var(--brand-orange-light);
     }
-    .order-qty-button:active:not(:disabled) {
-      background: transparent;
-    }
-    .order-qty-button:active:not(:disabled) span {
-      color: var(--brand-orange-hover);
-    }
+    .order-qty-button:active:not(:disabled) span,
     .order-qty-button.is-pressed:not(:disabled) span {
-      color: var(--brand-orange-hover);
+      color: var(--brand-orange);
     }
     .order-qty-button:disabled {
       cursor: not-allowed;
-      color: #a3a3a3;
+      color: var(--text-muted);
+      opacity: 0.5;
     }
     .order-qty-value {
       min-width: 18px;
       text-align: center;
-      color: #0f172a;
+      color: var(--text-main);
       font-weight: 700;
     }
     .order-total {
@@ -385,49 +613,35 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 12px;
-      padding: 16px 2px 2px;
-      border-top: 1px solid #e2e8f0;
+      padding: 14px 2px 2px;
+      border-top: 1px solid var(--border-color);
       margin-top: 10px;
     }
     .order-total-label {
-      color: #475569;
-      font-size: 1rem;
+      color: var(--text-muted);
+      font-size: 0.98rem;
       font-weight: 700;
     }
-    .price-tag,
-    .order-total-value,
-    #totalBarra {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-variant-numeric: tabular-nums;
-    }
-    .price-tag {
-      font-weight: 500;
-    }
-    .order-total-value,
-    #totalBarra {
-      font-weight: 800;
-    }
-    #itemsBarra {
-      background: #333333 !important;
-      color: #f5f5f5 !important;
-    }
     .order-total-value {
-      color: var(--brand-orange-hover);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--brand-orange);
       font-size: 1.65rem;
-      font-weight: 600;
+      font-weight: 800;
       white-space: nowrap;
     }
     .desktop-order-heading {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
     }
     .desktop-order-count {
-      padding: 4px 9px;
+      padding: 4px 11px;
       border-radius: 999px;
-      background: #333333;
-      color: #f5f5f5;
-      font-size: 0.75rem;
+      background: var(--brand-orange-light);
+      color: var(--brand-orange);
+      font-size: 0.78rem;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -440,7 +654,7 @@
       }
       .catalog-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+        grid-template-columns: minmax(0, 1fr) minmax(305px, 345px);
         align-items: start;
         gap: 24px;
       }
@@ -456,18 +670,19 @@
         height: calc(100dvh - 192px);
         min-height: 280px;
         max-height: none;
-        padding: 16px;
+        padding: 18px;
         overflow: hidden;
         color: var(--text-main);
         background: var(--surface);
         border: 1px solid var(--border-color);
-        border-radius: 16px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+        border-radius: 24px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
       }
       .desktop-order-panel .order-summary {
         flex: 1 1 auto;
         min-height: 0;
         margin: 0 !important;
+        background: var(--surface-elevated);
       }
       .desktop-order-panel .order-total {
         flex-shrink: 0;
@@ -503,6 +718,59 @@
         display: none !important;
       }
     }
+    /* Modales y campos Outlined Material 3 */
+    .modal-content {
+      color: var(--text-main);
+      background: var(--surface);
+      border: 1px solid var(--border-color) !important;
+      border-radius: 28px !important;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.45) !important;
+    }
+    .modal-header {
+      color: var(--text-main);
+      padding: 1.25rem 1.25rem 0.25rem;
+    }
+    .btn-close {
+      filter: invert(1) grayscale(100%) brightness(200%);
+      opacity: 0.75;
+    }
+    #btnBorrarPedido {
+      color: var(--text-main);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 999px !important;
+    }
+    #btnBorrarPedido:hover:not(:disabled),
+    #btnBorrarPedido:focus:not(:disabled) {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+    .form-label {
+      color: var(--text-main);
+    }
+    .form-control {
+      color: var(--text-main);
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 14px !important;
+    }
+    .form-control::placeholder {
+      color: var(--text-muted);
+    }
+    .form-control:focus {
+      color: var(--text-main);
+      background-color: var(--surface-elevated);
+      border-color: var(--brand-orange);
+      box-shadow: var(--focus-ring);
+    }
+    .val-feedback {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 3px;
+      display: none;
+    }
+    .is-invalid ~ .val-feedback-invalid { display: block; color: #ef4444; }
     .order-customer-details {
       flex: 0 0 auto;
       padding-top: 10px;
@@ -518,21 +786,25 @@
     .order-customer-details .order-field-label {
       position: absolute;
       top: -0.48rem;
-      left: 12px;
+      left: 14px;
       z-index: 1;
       margin: 0;
       padding: 0 6px;
       background: var(--surface);
-      font-size: 1rem;
+      font-size: 0.92rem;
       line-height: 1.1;
     }
     .order-customer-details .order-field .form-control {
       min-height: 46px;
-      padding: 0.65rem 0.85rem;
-      font-size: 1.05rem;
+      padding: 0.65rem 0.9rem;
+      font-size: 1.02rem;
     }
     .order-customer-details .order-field .form-control::placeholder {
       font-size: 0.875rem;
+    }
+    #modalFinalizar .order-customer-details .form-control,
+    #modalFinalizar .order-customer-details .form-control:focus {
+      background-color: transparent;
     }
     .order-field-optional {
       margin-left: 2px;
@@ -562,7 +834,7 @@
     }
     .order-rif-comment-row .order-field-label {
       white-space: nowrap;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     .order-rif-field .order-field-label {
       font-size: 0.82rem;
@@ -592,11 +864,6 @@
     #modalFinalizar .order-rif-comment-row .form-control {
       min-height: 46px;
     }
-    @media (max-width: 575.98px) {
-      #modalFinalizar .order-customer-details {
-        gap: 8px;
-      }
-    }
     .order-modal-dialog {
       width: calc(100vw - 1rem);
       max-width: 620px;
@@ -617,11 +884,102 @@
     #modalFinalizar .modal-footer {
       display: block;
       flex-shrink: 0;
-      padding: 0.5rem 1rem 1rem;
+      padding: 0.5rem 1.25rem 1.15rem;
       border-top: 0;
-      border-radius: 0 0 20px 20px;
+      border-radius: 0 0 28px 28px;
+    }
+    #modalConfirmarBorrado .btn,
+    #modalAlerta .btn {
+      border-radius: 999px !important;
+    }
+    /* Modo Claro Material Design 3 */
+    body.light-mode {
+      color-scheme: light;
+      --navbar-bg: #0c0d0e;
+      --bg-color: #f8fafd;
+      --surface: #ffffff;
+      --surface-elevated: #eef2f6;
+      --surface-hover: #f8fafd;
+      --text-main: #1f1f1f;
+      --text-muted: #5f6368;
+      --border-color: #e0e3e7;
+      --brand-orange-light: rgba(249, 115, 22, 0.12);
+      --brand-orange-tint: #fff6ef;
+      --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.25);
+      background: var(--bg-color);
+      color: var(--text-main);
+    }
+    body.light-mode .modern-search-wrapper {
+      background: var(--surface-elevated);
+      border-color: transparent;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    body.light-mode .modern-search-wrapper:focus-within {
+      background: #ffffff;
+      border-color: var(--brand-orange);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.09);
+    }
+    body.light-mode .card-product {
+      background: var(--surface);
+      border-color: var(--border-color);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    body.light-mode .card-product:not(.out-of-stock):hover {
+      background: #ffffff;
+      border-color: color-mix(in srgb, var(--brand-orange) 45%, var(--border-color));
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+    }
+    body.light-mode .card-product.in-cart {
+      background: var(--brand-orange-tint);
+      border-color: var(--brand-orange);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.12);
+    }
+    body.light-mode .card-product.out-of-stock {
+      background: var(--surface-elevated);
+      border-color: transparent;
+    }
+    body.light-mode .bottom-checkout-bar {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: var(--border-color);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
+    }
+    body.light-mode .desktop-order-panel {
+      background: #ffffff;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.07);
+    }
+    body.light-mode .desktop-order-panel .order-summary {
+      background: var(--bg-color);
+    }
+    body.light-mode .modal-content {
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18) !important;
+    }
+    body.light-mode .btn-close {
+      filter: none;
+      opacity: 0.7;
+    }
+    body.light-mode .toast-aviso {
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
     }
     @media (max-width: 575.98px) {
+      .bottom-checkout-bar {
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        padding: 10px 14px;
+        border-radius: 22px;
+      }
+      .bottom-checkout-bar .container {
+        gap: 8px;
+      }
+      .bottom-checkout-bar .btn {
+        gap: 0.3rem !important;
+        padding: 0.55rem 0.85rem !important;
+        font-size: 0.85rem;
+      }
+      .bottom-checkout-bar .btn .checkout-review-arrow {
+        font-size: 1.45rem !important;
+      }
       .order-modal-dialog {
         width: calc(100vw - 0.5rem);
         max-width: none;
@@ -638,11 +996,23 @@
         padding-right: 12px;
         padding-left: 12px;
       }
-      #modalFinalizar .modal-footer {
-        padding: 0 1rem calc(1.1rem - 1px);
+      #modalFinalizar .order-customer-details {
+        display: grid;
+        gap: 12px;
+      }
+      #modalFinalizar .modal-body {
+        padding-bottom: 8px;
+      }
+      #modalFinalizar .order-customer-details > .order-field,
+      #modalFinalizar .order-customer-details > .order-rif-comment-row {
+        margin-bottom: 0 !important;
       }
       #modalFinalizar #btnEnviar {
+        margin-top: 4px !important;
         margin-bottom: 0 !important;
+      }
+      #modalFinalizar .modal-footer {
+        padding: 0 1rem calc(1.1rem - 1px);
       }
       #modalFinalizar #formularioPedido > .order-rif-comment-row {
         margin-bottom: 0 !important;
@@ -735,251 +1105,9 @@
         min-height: 36px;
       }
     }
-    @media (max-width: 575.98px) {
-      #modalFinalizar .order-customer-details {
-        display: grid;
-        gap: 12px;
-      }
-      #modalFinalizar .modal-body {
-        padding-bottom: 8px;
-      }
-      #modalFinalizar .order-customer-details > .order-field,
-      #modalFinalizar .order-customer-details > .order-rif-comment-row {
-        margin-bottom: 0 !important;
-      }
-      #modalFinalizar #btnEnviar {
-        margin-top: 4px !important;
-      }
-      #modalFinalizar .modal-footer {
-        padding-bottom: 11px;
-      }
-    }
     @media (max-width: 359.98px) {
       .order-rif-comment-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      }
-    }
-    :root {
-      color-scheme: light;
-      --surface: #ffffff;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --border-color: #cbd5e1;
-      --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.35);
-    }
-    body {
-      color: var(--text-main);
-      padding-bottom: calc(100px + env(safe-area-inset-bottom));
-      line-height: 1.5;
-    }
-    .skip-link {
-      position: fixed;
-      top: 8px;
-      left: 8px;
-      z-index: 2000;
-      padding: 10px 14px;
-      color: #ffffff;
-      background: var(--navbar-bg);
-      border-radius: 8px;
-      transform: translateY(-150%);
-    }
-    .skip-link:focus {
-      transform: translateY(0);
-      color: #ffffff;
-    }
-    :focus-visible {
-      outline: 3px solid var(--brand-orange);
-      outline-offset: 3px;
-      box-shadow: var(--focus-ring);
-    }
-    .btn, .form-control, .qty-btn, .modern-search-clear {
-      min-height: 44px;
-    }
-    .btn.btn-delete-icon {
-      min-height: 34px;
-    }
-    .btn-delete-icon {
-      width: 34px;
-      min-width: 34px;
-      height: 34px;
-      min-height: 34px;
-      flex: 0 0 34px;
-      padding: 0;
-      appearance: textfield;
-      -moz-appearance: textfield;
-    }
-    .qty-editor-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      min-width: 178px;
-      height: 44px;
-      padding: 2px 6px;
-      overflow: hidden;
-      border: 1px solid var(--brand-orange);
-      border-radius: 50px;
-      background: var(--brand-orange);
-      box-shadow: 0 2px 6px rgba(249, 115, 22, 0.18);
-    }
-    .qty-editor-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .qty-editor-delete {
-      width: 40px;
-      min-width: 40px;
-      height: 40px;
-      min-height: 40px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #dc3545;
-      border-radius: 50%;
-      background: #ffffff;
-      color: #dc3545;
-      transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out;
-    }
-    .qty-editor-delete:hover,
-    .qty-editor-delete:active {
-      border-color: #dc3545;
-      background: #dc3545;
-      color: #ffffff;
-    }
-    .qty-editor-confirm {
-      width: 32px;
-      min-width: 32px;
-      height: 32px;
-      min-height: 32px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 0;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-      font-size: 1.1rem;
-    }
-    .qty-editor-pill .qty-input {
-      width: 56px;
-      min-width: 56px;
-    }
-    .qty-editor-confirm:hover,
-    .qty-editor-confirm:active {
-      background: rgba(255, 255, 255, 0.3);
-      color: #ffffff;
-    }
-    .qty-editor-pill .qty-btn {
-      height: 28px;
-      min-height: 28px;
-    }
-    .btn:disabled {
-      cursor: not-allowed;
-      opacity: 0.65;
-    }
-    #btnAbrirModal {
-      border-radius: 10px !important;
-      min-width: 132px;
-      min-height: 44px;
-      justify-content: center;
-    }
-    .checkout-review-button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-    .checkout-review-arrow {
-      font-size: 1.5rem;
-      line-height: 1;
-      -webkit-text-stroke: 0.4px currentColor;
-    }
-    #btnAbrirModal span {
-      font-size: 1.125rem;
-    }
-    .navbar {
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
-    }
-    .card-product {
-      height: 100%;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .card-product:not(.out-of-stock):hover {
-      border-color: #94a3b8;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-    }
-    .card-product.out-of-stock {
-      opacity: 1;
-      color: var(--text-muted);
-    }
-    .bottom-checkout-bar {
-      padding-bottom: calc(14px + env(safe-area-inset-bottom));
-      padding-right: 4px;
-      padding-left: 4px;
-      background: rgba(255, 255, 255, 0.97);
-      backdrop-filter: blur(12px);
-    }
-    .bottom-checkout-bar .container {
-      padding-right: 8px !important;
-      padding-left: 8px !important;
-    }
-    .checkout-summary {
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-    .checkout-figures {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 0.5rem;
-    }
-    #totalBarra,
-    #itemsBarra,
-    #btnAbrirModal {
-      white-space: nowrap;
-    }
-    #btnAbrirModal {
-      flex: 0 0 auto;
-    }
-    .modern-search-input:focus,
-    .qty-input:focus {
-      outline: none;
-    }
-    .modern-search-input:focus-visible {
-      outline: none;
-      box-shadow: none;
-    }
-    .modern-search-clear {
-      min-width: 44px;
-      align-items: center;
-      justify-content: center;
-    }
-    .form-control {
-      border-color: var(--border-color);
-    }
-    .form-control:focus {
-      border-color: var(--brand-orange);
-      box-shadow: var(--focus-ring);
-    }
-    .val-feedback {
-      font-size: 0.8125rem;
-      font-weight: 600;
-    }
-    @media (max-width: 575.98px) {
-      .bottom-checkout-bar .container {
-        gap: 8px;
-      }
-      .bottom-checkout-bar .btn {
-        gap: 0.3rem !important;
-        padding: 0.55rem 0.6rem !important;
-        font-size: 0.82rem;
-      }
-      .bottom-checkout-bar .btn .checkout-review-arrow {
-        font-size: 1.5rem !important;
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -989,390 +1117,6 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
-    }
-    .navbar-actions {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      right: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
-    }
-    :root {
-      color-scheme: dark;
-      --bg-color: #121212;
-      --brand-orange-light: #2b1d13;
-      --surface: #181818;
-      --text-main: #f5f5f5;
-      --text-muted: #b3b3b3;
-      --border-color: #3a3a3a;
-      --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.38);
-    }
-    body {
-      background: radial-gradient(ellipse at top, #202020 0, #121212 48rem);
-    }
-    .text-dark {
-      color: #f5f5f5 !important;
-    }
-    .text-muted {
-      color: var(--text-muted) !important;
-    }
-    .search-container {
-      background: transparent;
-    }
-    .modern-search-wrapper {
-      background: #242424;
-      border-color: #3a3a3a;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-    }
-    .modern-search-wrapper:focus-within {
-      background: #2a2a2a;
-      border-color: var(--brand-orange);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-    }
-    .modern-search-input {
-      color: #ffffff;
-    }
-    .modern-search-input::placeholder,
-    .modern-search-icon {
-      color: #b3b3b3;
-    }
-    .card-product {
-      color: #f5f5f5;
-      background: #181818;
-      border-color: #282828;
-      box-shadow: none;
-    }
-    .card-product:not(.out-of-stock):hover {
-      background: #222222;
-      border-color: #414141;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
-    }
-    .card-product.in-cart {
-      background: #241b15;
-      box-shadow: inset 3px 0 0 var(--brand-orange);
-    }
-    .card-product.out-of-stock {
-      color: var(--text-muted);
-      background: #181818;
-      border-color: #282828;
-    }
-    .price-tag {
-      color: #ffffff;
-    }
-    .bottom-checkout-bar {
-      background: rgba(24, 24, 24, 0.96);
-      border-color: #303030;
-      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.3);
-    }
-    .order-summary {
-      background: #181818;
-      border-color: #333333;
-    }
-    .order-summary-row {
-      border-color: #333333;
-    }
-    .order-summary-name,
-    .order-qty-value,
-    .order-total-label,
-    .order-summary-subtotal {
-      color: #f5f5f5;
-    }
-    .order-summary-meta {
-      color: #b3b3b3;
-    }
-    .order-qty-control {
-      background: #242424;
-      border-color: #3a3a3a;
-    }
-    .order-qty-button {
-      color: #f5f5f5;
-    }
-    .order-qty-button:disabled {
-      color: rgba(255, 255, 255, 0.55);
-    }
-    .order-total {
-      border-color: #333333;
-    }
-    .order-total-value {
-      color: var(--brand-orange);
-    }
-    .qty-input {
-      background: #252525;
-      color: #ffffff;
-    }
-    .qty-editor-pill {
-      box-shadow: 0 3px 12px rgba(249, 115, 22, 0.22);
-    }
-    .qty-editor-delete {
-      background: #181818;
-    }
-    .modal-content {
-      color: #f5f5f5;
-      background: #181818;
-      border: 1px solid #333333 !important;
-    }
-    #btnBorrarPedido {
-      color: #f5f5f5;
-      background: transparent;
-      border: 1px solid #3a3a3a;
-    }
-    #btnBorrarPedido:hover,
-    #btnBorrarPedido:focus {
-      color: #ffffff;
-      background: transparent;
-      border-color: #4a4a4a;
-    }
-    .modal-header {
-      color: #f5f5f5;
-    }
-    .btn-close {
-      filter: invert(1) grayscale(100%) brightness(200%);
-      opacity: 0.75;
-    }
-    .form-label {
-      color: #e5e5e5;
-    }
-    .form-control {
-      color: #ffffff;
-      background-color: #242424;
-      border-color: #3a3a3a;
-    }
-    .form-control::placeholder {
-      color: #9a9a9a;
-    }
-    .form-control:focus {
-      color: #ffffff;
-      background-color: #2a2a2a;
-      border-color: var(--brand-orange);
-    }
-    .toast-aviso {
-      background: #242424;
-      border: 1px solid #3a3a3a;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-    }
-    .btn-light {
-      color: #d4d4d4 !important;
-      background: #242424 !important;
-      border-color: #3a3a3a !important;
-    }
-    body.light-mode {
-      color-scheme: light;
-      --bg-color: #f5f5f5;
-      --brand-orange-light: #fff3e8;
-      --surface: #ffffff;
-      --text-main: #191919;
-      --text-muted: #6b6b6b;
-      --border-color: #e5e5e5;
-      --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.35);
-      background: linear-gradient(180deg, #f0f0f0 0, #f7f7f7 280px, #f5f5f5 100%);
-      color: #191919;
-    }
-    body.light-mode .text-dark {
-      color: #191919 !important;
-    }
-    body.light-mode .text-muted {
-      color: #6b6b6b !important;
-    }
-    body.light-mode .search-container {
-      background: transparent;
-    }
-    body.light-mode .modern-search-wrapper {
-      background: #ffffff;
-      border-color: transparent;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-    body.light-mode .modern-search-wrapper:focus-within {
-      background: #ffffff;
-      border-color: var(--brand-orange);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-    body.light-mode .modern-search-input {
-      color: #191919;
-    }
-    body.light-mode .modern-search-input::placeholder,
-    body.light-mode .modern-search-icon {
-      color: #777777;
-    }
-    body.light-mode .card-product {
-      color: #191919;
-      background: #ffffff;
-      border-color: transparent;
-      border-radius: 18px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-    }
-    body.light-mode .card-product:not(.out-of-stock):hover {
-      background: #fafafa;
-      border-color: #e5e5e5;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
-    }
-    body.light-mode .card-product.in-cart {
-      background: #fff8f2;
-      border-color: var(--brand-orange);
-      box-shadow: inset 3px 0 0 var(--brand-orange), 0 3px 12px rgba(249, 115, 22, 0.1);
-    }
-    body.light-mode .card-product.out-of-stock {
-      color: #777777;
-      background: #f0f0f0;
-      border-color: transparent;
-    }
-    body.light-mode .price-tag {
-      color: #191919;
-    }
-    body.light-mode .bottom-checkout-bar {
-      background: rgba(255, 255, 255, 0.96);
-      border-color: #e5e5e5;
-      box-shadow: 0 -5px 22px rgba(0, 0, 0, 0.1);
-    }
-    body.light-mode #itemsBarra {
-      background: #eeeeee !important;
-      color: #404040 !important;
-      border: 0;
-    }
-    body.light-mode .desktop-order-count {
-      background: #eeeeee;
-      color: #404040;
-    }
-    body.light-mode .order-summary {
-      background: #ffffff;
-      border-color: #e5e5e5;
-      border-radius: 18px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
-    }
-    body.light-mode .order-summary-row {
-      border-color: #e8e8e8;
-    }
-    body.light-mode .order-summary-name,
-    body.light-mode .order-qty-value,
-    body.light-mode .order-total-label,
-    body.light-mode .order-summary-subtotal {
-      color: #191919;
-    }
-    body.light-mode .order-summary-meta {
-      color: #6b6b6b;
-    }
-    body.light-mode .order-qty-control {
-      background: #f5f5f5;
-      border-color: #e5e5e5;
-    }
-    body.light-mode .order-qty-button {
-      color: #191919;
-    }
-    body.light-mode .order-qty-button:disabled {
-      color: #a3a3a3;
-    }
-    body.light-mode .order-qty-value {
-      color: #191919;
-    }
-    body.light-mode .order-total {
-      border-color: #e5e5e5;
-    }
-    body.light-mode .order-total-value {
-      color: var(--brand-orange-hover);
-    }
-    body.light-mode .qty-input {
-      background: #ffffff;
-      color: #191919;
-    }
-    body.light-mode .qty-editor-delete {
-      background: #ffffff;
-    }
-    body.light-mode .modal-content {
-      color: #191919;
-      background: #ffffff;
-      border: 1px solid #e5e5e5 !important;
-      border-radius: 20px;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18) !important;
-    }
-    body.light-mode #btnBorrarPedido {
-      color: #333333;
-      background: transparent;
-      border-color: #e5e5e5;
-    }
-    body.light-mode #btnBorrarPedido:hover,
-    body.light-mode #btnBorrarPedido:focus {
-      color: #191919;
-      background: transparent;
-      border-color: #d5d5d5;
-    }
-    body.light-mode .modal-header,
-    body.light-mode .form-label {
-      color: #191919;
-    }
-    body.light-mode .btn-close {
-      filter: none;
-      opacity: 0.7;
-    }
-    body.light-mode .form-control {
-      color: #191919;
-      background-color: #f7f7f7;
-      border-color: #e5e5e5;
-      border-radius: 10px;
-    }
-    body.light-mode .form-control::placeholder {
-      color: #777777;
-    }
-    body.light-mode .form-control:focus {
-      color: #191919;
-      background-color: #ffffff;
-      border-color: var(--brand-orange);
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
-    }
-    #modalFinalizar .order-customer-details .form-control,
-    #modalFinalizar .order-customer-details .form-control:focus {
-      background-color: transparent;
-    }
-    body.light-mode .toast-aviso {
-      background: #ffffff;
-      border: 1px solid #e5e5e5;
-      color: #191919;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-    }
-    body.light-mode .btn-light {
-      color: #626262 !important;
-      background: #f2f2f2 !important;
-      border-color: #e5e5e5 !important;
-    }
-    body.light-mode .menu-toggle {
-      border-color: #4a4a4a;
-      background: #ffffff;
-      color: #333333;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
-    }
-    body.light-mode .navbar-menu {
-      --bs-dropdown-bg: #ffffff;
-      --bs-dropdown-color: #191919;
-      --bs-dropdown-border-color: #e5e5e5;
-      --bs-dropdown-link-color: #191919;
-      --bs-dropdown-link-hover-bg: #f3f3f3;
-      --bs-dropdown-link-hover-color: #191919;
-      --bs-dropdown-link-active-bg: #f3f3f3;
-      --bs-dropdown-link-active-color: #191919;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      body.light-mode .menu-toggle:hover {
-        border-color: var(--brand-orange);
-        background: #fff3e8;
-        color: var(--brand-orange-hover);
-        box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2), 0 4px 12px rgba(249, 115, 22, 0.28);
-      }
-    }
-    body.light-mode .menu-toggle:active,
-    body.light-mode .menu-toggle.show {
-      border-color: var(--brand-orange);
-      background: #fff3e8;
-      color: var(--brand-orange-hover);
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2), 0 4px 12px rgba(249, 115, 22, 0.28);
-    }
-    body.light-mode .menu-toggle:focus:not(:focus-visible):not(.show) {
-      outline: none;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
-    }
-    body.light-mode .menu-toggle:focus-visible {
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.32), 0 4px 12px rgba(249, 115, 22, 0.24);
     }
   </style>
   <link rel="stylesheet" href="navigation.css">
@@ -1385,7 +1129,7 @@
       <span id="toastTexto">Producto agregado</span>
     </div>
   </div>
-  <nav class="navbar navbar-dark sticky-top" aria-label="Navegación principal" style="background-color: var(--navbar-bg); z-index: 1050; border-bottom: 3px solid var(--brand-orange);">
+  <nav class="navbar navbar-dark sticky-top" aria-label="Navegación principal" style="background-color: var(--navbar-bg); z-index: 1050; border-bottom: 2px solid var(--brand-orange);">
     <div class="container py-2 d-flex justify-content-between align-items-center">
       <!-- LOGOTIPO CORPORATIVO -->
       <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="220" height="55" fetchpriority="high" style="max-height: 55px; width: auto; object-fit: contain;">
@@ -1446,7 +1190,7 @@
           <span class="order-total-value" id="desktopTotal">$0.00</span>
         </div>
       </section>
-      <button class="btn btn-primary w-100 py-2 fw-bold rounded-3 shadow-sm checkout-review-button" id="btnAbrirPedidoDesktop" type="button" disabled>
+      <button class="btn btn-primary w-100 py-2 fw-bold shadow-sm checkout-review-button" id="btnAbrirPedidoDesktop" type="button" disabled>
         <span>Revisar</span>
         <i class="bi bi-arrow-right-short checkout-review-arrow" aria-hidden="true"></i>
       </button>
@@ -1462,7 +1206,7 @@
           <span id="itemsBarra" class="badge bg-secondary rounded-pill small" aria-live="polite">0 productos</span>
         </div>
       </div>
-      <button class="btn btn-primary px-3 py-2 fw-bold rounded-3 shadow-sm d-flex align-items-center gap-2 checkout-review-button" id="btnAbrirModal" disabled>
+      <button class="btn btn-primary px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-2 checkout-review-button" id="btnAbrirModal" disabled>
         <span>Revisar</span>
         <i class="bi bi-arrow-right-short checkout-review-arrow" aria-hidden="true"></i>
       </button>
@@ -1471,11 +1215,11 @@
   <!-- Modal de Orden Principal -->
   <div class="modal fade" id="modalFinalizar" tabindex="-1" aria-hidden="true" aria-labelledby="tituloModalFinalizar" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable order-modal-dialog">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+      <div class="modal-content border-0 shadow-lg">
         <div class="modal-header border-bottom-0 pb-0">
-          <div class="d-flex align-items-center gap-4">
+          <div class="d-flex align-items-center gap-3">
             <h2 class="modal-title fs-5 fw-bold text-dark mb-0" id="tituloModalFinalizar"><i class="bi bi-receipt me-2 text-primary" aria-hidden="true"></i>Revisar Pedido</h2>
-            <button type="button" id="btnBorrarPedido" class="btn btn-sm d-inline-flex align-items-center gap-1" aria-label="Borrar todo el pedido" disabled style="min-height: 32px; padding: 5px 10px; border-radius: 8px; white-space: nowrap;">
+            <button type="button" id="btnBorrarPedido" class="btn btn-sm d-inline-flex align-items-center gap-1" aria-label="Borrar todo el pedido" disabled style="min-height: 32px; padding: 5px 12px; white-space: nowrap;">
               <i class="bi bi-trash3" aria-hidden="true"></i>
               <span>Borrar todo</span>
             </button>
@@ -1493,36 +1237,36 @@
           <form id="formularioPedido" class="order-customer-details" novalidate>
             <div class="order-field mb-2">
               <label for="clienteNombre" class="form-label order-field-label fw-semibold">Cliente</label>
-              <input type="text" id="clienteNombre" class="form-control rounded-3 px-3" maxlength="60" placeholder="Persona o Razón Social" autocomplete="organization" aria-describedby="clienteAyuda" aria-required="true" required>
+              <input type="text" id="clienteNombre" class="form-control px-3" maxlength="60" placeholder="Persona o Razón Social" autocomplete="organization" aria-describedby="clienteAyuda" aria-required="true" required>
               <div id="clienteAyuda" class="val-feedback val-feedback-invalid px-2"></div>
             </div>
             <div class="order-zone-vendedor-row mb-2">
               <div class="order-field order-zone-field">
                 <label for="zonaPedido" class="form-label order-field-label fw-semibold">Zona <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="zonaPedido" class="form-control rounded-3 px-3" maxlength="40" placeholder="Valencia" autocomplete="off" aria-describedby="zonaAyuda">
+                <input type="text" id="zonaPedido" class="form-control px-3" maxlength="40" placeholder="Valencia" autocomplete="off" aria-describedby="zonaAyuda">
                 <div id="zonaAyuda" class="val-feedback val-feedback-invalid px-2"></div>
               </div>
               <div class="order-field order-vendedor-field">
                 <label for="vendedorNombre" class="form-label order-field-label fw-semibold">Vendedor</label>
-                <input type="text" id="vendedorNombre" class="form-control rounded-3 px-3" maxlength="40" placeholder="Nombre y apellido" autocomplete="name" aria-describedby="vendedorAyuda" aria-required="true" required>
+                <input type="text" id="vendedorNombre" class="form-control px-3" maxlength="40" placeholder="Nombre y apellido" autocomplete="name" aria-describedby="vendedorAyuda" aria-required="true" required>
                 <div id="vendedorAyuda" class="val-feedback val-feedback-invalid px-2"></div>
               </div>
             </div>
             <div class="order-rif-comment-row mb-2">
               <div class="order-field order-rif-field">
                 <label for="clienteRif" class="form-label order-field-label fw-semibold">RIF cliente</label>
-                <input type="text" id="clienteRif" class="form-control rounded-3 px-3" maxlength="11" placeholder="J-123456789" autocomplete="off" aria-describedby="rifAyuda">
+                <input type="text" id="clienteRif" class="form-control px-3" maxlength="11" placeholder="J-123456789" autocomplete="off" aria-describedby="rifAyuda">
                 <div id="rifAyuda" class="val-feedback val-feedback-invalid px-2">Formato inválido. Usa V-, E-, J-, G-, P- o C- seguido de 6 a 9 dígitos.</div>
               </div>
               <div class="order-field order-comment-field">
                 <label for="comentarioPedido" class="form-label order-field-label fw-semibold">Comentarios <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="comentarioPedido" name="comentario" class="form-control rounded-3 px-3" maxlength="100" placeholder="Añade una nota a tu pedido..." autocomplete="off">
+                <input type="text" id="comentarioPedido" name="comentario" class="form-control px-3" maxlength="100" placeholder="Añade una nota a tu pedido..." autocomplete="off">
               </div>
             </div>
           </form>
         </div>
         <div class="modal-footer">
-          <button type="submit" id="btnEnviar" form="formularioPedido" class="btn btn-primary w-100 py-2 fw-bold rounded-3 shadow-sm" disabled>
+          <button type="submit" id="btnEnviar" form="formularioPedido" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" disabled>
             <i class="bi bi-send-check me-2"></i>Enviar Pedido
           </button>
         </div>
@@ -1531,28 +1275,28 @@
   </div>
   <div class="modal fade" id="modalConfirmarBorrado" tabindex="-1" aria-hidden="true" aria-labelledby="tituloConfirmarBorrado" aria-describedby="mensajeConfirmarBorrado" data-bs-backdrop="static" style="z-index: 1070;">
     <div class="modal-dialog modal-dialog-centered modal-sm" style="width: calc(100% - 1rem); max-width: 340px; margin: 0.5rem auto;">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+      <div class="modal-content border-0 shadow-lg">
         <div class="modal-body text-center p-4">
           <i class="bi bi-trash3 text-danger" aria-hidden="true" style="font-size: 3rem;"></i>
           <h2 id="tituloConfirmarBorrado" class="fs-5 mt-3 fw-bold text-dark">¿Borrar pedido?</h2>
           <p id="mensajeConfirmarBorrado" class="text-muted small mb-4">Se eliminarán todos los productos agregados.</p>
           <div class="d-flex justify-content-center gap-2">
-            <button type="button" id="btnCancelarBorrado" class="btn btn-outline-secondary py-2 fw-bold rounded-3" style="width: 120px;" data-bs-dismiss="modal">No</button>
-            <button type="button" id="btnConfirmarBorrado" class="btn btn-danger py-2 fw-bold rounded-3" style="width: 120px;">Sí</button>
+            <button type="button" id="btnCancelarBorrado" class="btn btn-outline-secondary py-2 fw-bold" style="width: 120px;" data-bs-dismiss="modal">No</button>
+            <button type="button" id="btnConfirmarBorrado" class="btn btn-danger py-2 fw-bold" style="width: 120px;">Sí</button>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <!-- Modal de Alerta Táctica (Reemplaza los molestos pop-ups del navegador) -->
+  <!-- Modal de Alerta Táctica -->
   <div class="modal fade" id="modalAlerta" tabindex="-1" aria-hidden="true" aria-labelledby="alertaTitulo" aria-describedby="alertaMensaje" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+      <div class="modal-content border-0 shadow-lg">
         <div class="modal-body text-center p-4">
           <i id="alertaIcono" class="bi bi-check-circle-fill text-primary" aria-hidden="true" style="font-size: 3.5rem;"></i>
           <h2 id="alertaTitulo" class="fs-5 mt-3 fw-bold text-dark">Título</h2>
           <p id="alertaMensaje" class="text-muted small mb-4">Mensaje descriptivo</p>
-          <button type="button" class="btn btn-primary w-100 py-2 fw-bold rounded-3 shadow-sm" data-bs-dismiss="modal">Aceptar</button>
+          <button type="button" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" data-bs-dismiss="modal">Aceptar</button>
         </div>
       </div>
     </div>
@@ -1563,6 +1307,6 @@
   <script src="./supabase-config.js"></script>
   <script src="./index-app.js?v=5"></script>
   <script src="navigation.js"></script>
-  <script src="usdt-rate.js?v=13"></script>
+  <script src="usdt-rate.js?v=14"></script>
 </body>
 </html>

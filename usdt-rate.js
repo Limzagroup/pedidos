@@ -6,13 +6,13 @@
   const estilos = document.createElement("style");
   estilos.textContent = `
     .usdt-rate {
-      min-width: 104px;
-      min-height: 38px;
-      padding: 5px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      min-width: 106px;
+      min-height: 40px;
+      padding: 5px 14px;
+      border: 1px solid #2e3033;
       border-radius: 999px;
-      background: linear-gradient(145deg, #1b1b1b, #262626);
-      color: #f8fafc;
+      background: #1e1f20;
+      color: #e3e3e3;
       font-size: 0.74rem;
       font-weight: 600;
       line-height: 1.15;
@@ -23,17 +23,17 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.52), inset 0 1px 2px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
       box-sizing: border-box;
     }
     .usdt-rate > span:first-child {
-      color: #fb923c;
+      color: #f97316;
       font-size: 0.58rem;
       font-weight: 700;
-      letter-spacing: 0.11em;
+      letter-spacing: 0.1em;
     }
     .usdt-rate > span:last-child {
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
@@ -41,19 +41,19 @@
       gap: 8px;
     }
     body.light-mode .usdt-rate {
-      border-color: rgba(15, 23, 42, 0.12);
-      background: linear-gradient(145deg, #f1f5f9, #ffffff);
-      color: #172033;
-      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 2px rgba(15, 23, 42, 0.05);
+      border-color: rgba(255, 255, 255, 0.16);
+      background: #1e1f20;
+      color: #e3e3e3;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
     }
     body.light-mode .usdt-rate > span:first-child {
-      color: #c2410c;
+      color: #fb923c;
     }
     @media (max-width: 375px) {
       .usdt-rate {
-        min-width: 80px;
+        min-width: 82px;
         min-height: 36px;
-        padding: 4px 8px;
+        padding: 4px 10px;
       }
       .usdt-rate > span:first-child {
         font-size: 0.52rem;

@@ -14,41 +14,47 @@
     html { scrollbar-gutter: stable; }
     :root {
       color-scheme: dark;
-      --navbar-bg: #000000;
-      --bg-color: #121212;
-      --surface: #181818;
-      --text-main: #f5f5f5;
-      --text-muted: #b3b3b3;
-      --border-color: #333333;
+      --navbar-bg: #0c0d0e;
+      --bg-color: #131314;
+      --surface: #1e1f20;
+      --surface-elevated: #282a2c;
+      --text-main: #e3e3e3;
+      --text-muted: #9aa0a6;
+      --border-color: #2e3033;
       --brand-orange: #f97316;
       --brand-orange-hover: #ea580c;
-      --disabled-button-bg: #333333;
-      --disabled-button-border: #454545;
-      --disabled-button-text: #a3a3a3;
+      --brand-orange-light: rgba(249, 115, 22, 0.16);
+      --disabled-button-bg: #282a2c;
+      --disabled-button-border: #3a3d40;
+      --disabled-button-text: #8e9297;
     }
     body {
       min-height: 100vh;
-      padding-bottom: 24px;
+      padding-bottom: 28px;
       background: var(--bg-color);
       color: var(--text-main);
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     body.light-mode {
       color-scheme: light;
-      --bg-color: #f5f5f5;
+      --navbar-bg: #0c0d0e;
+      --bg-color: #f8fafd;
       --surface: #ffffff;
-      --text-main: #191919;
-      --text-muted: #6b6b6b;
-      --border-color: #e5e5e5;
+      --surface-elevated: #eef2f6;
+      --text-main: #1f1f1f;
+      --text-muted: #5f6368;
+      --border-color: #e0e3e7;
+      --brand-orange-light: rgba(249, 115, 22, 0.13);
       --disabled-button-bg: #e2e8f0;
       --disabled-button-border: #cbd5e1;
-      --disabled-button-text: #475569;
-      background: linear-gradient(180deg, #f0f0f0 0, #f7f7f7 280px, #f5f5f5 100%);
+      --disabled-button-text: #64748b;
+      background: var(--bg-color);
     }
     .text-primary { color: var(--brand-orange) !important; }
     .btn-primary {
       background: var(--brand-orange);
       border-color: var(--brand-orange);
+      border-radius: 999px;
     }
     .btn-primary:hover,
     .btn-primary:focus {
@@ -69,6 +75,7 @@
       --bs-btn-disabled-color: var(--disabled-button-text);
       --bs-btn-disabled-bg: var(--disabled-button-bg);
       --bs-btn-disabled-border-color: var(--disabled-button-border);
+      border-radius: 999px;
     }
     #btnDescargar:disabled,
     #btnDescargar:disabled:hover,
@@ -82,9 +89,9 @@
     }
     .navbar {
       z-index: 1050;
-      border-bottom: 3px solid var(--brand-orange);
+      border-bottom: 2px solid var(--brand-orange);
       background: var(--navbar-bg);
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
     }
     .navbar-actions {
       position: absolute;
@@ -102,12 +109,15 @@
     }
     .download-panel {
       max-width: 900px;
-      margin: 32px auto;
+      margin: 28px auto;
       padding: clamp(20px, 4vw, 36px);
       border: 1px solid var(--border-color);
-      border-radius: 20px;
+      border-radius: 24px;
       background: var(--surface);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+    }
+    body.light-mode .download-panel {
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
     }
     .download-description,
     .catalog-status { color: var(--text-muted); }
@@ -133,10 +143,10 @@
       min-height: 40px;
       align-items: center;
       gap: 8px;
-      padding: 7px 10px;
+      padding: 7px 14px;
       border: 1px solid var(--border-color);
-      border-radius: 11px;
-      background: var(--bg-color);
+      border-radius: 999px;
+      background: var(--surface-elevated);
       cursor: pointer;
       transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
     }
@@ -145,7 +155,8 @@
     }
     .brand-section-heading {
       grid-column: 1 / -1;
-      margin: 8px 0;
+      margin: 10px 0 6px;
+      color: var(--brand-orange);
     }
     .brand-option:hover {
       border-color: color-mix(in srgb, var(--brand-orange) 60%, var(--border-color));
@@ -166,7 +177,7 @@
       margin: 0;
       appearance: none;
       border: 1.5px solid #858585;
-      border-radius: 6px;
+      border-radius: 7px;
       background: var(--surface);
       cursor: pointer;
       transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
@@ -201,24 +212,24 @@
     }
     .brand-option span {
       overflow-wrap: anywhere;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
     }
     .brand-option:has(input:checked) {
       border-color: var(--brand-orange);
-      background: color-mix(in srgb, var(--brand-orange) 9%, var(--surface));
-      box-shadow: inset 3px 0 var(--brand-orange);
+      background: var(--brand-orange-light);
+      color: var(--brand-orange);
     }
     .select-all-row {
       display: flex;
       align-items: flex-start;
       flex-direction: column;
       gap: var(--catalog-spacing);
-      margin-bottom: var(--catalog-spacing);
-      padding: 10px 12px;
-      border: 1px solid color-mix(in srgb, var(--brand-orange) 40%, var(--border-color));
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--brand-orange) 7%, var(--surface));
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border: 1px solid color-mix(in srgb, var(--brand-orange) 38%, var(--border-color));
+      border-radius: 18px;
+      background: var(--brand-orange-light);
     }
     .select-all-option {
       display: flex;
@@ -235,15 +246,15 @@
       max-width: calc(100% - 32px);
       margin-left: 32px;
       color: var(--text-muted) !important;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       line-height: 1.25;
       text-align: left;
     }
     .brand-fieldset {
-      margin-bottom: 16px !important;
+      margin-bottom: 18px !important;
     }
     .brand-fieldset legend {
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .progress-header {
       display: flex;
@@ -325,12 +336,12 @@
       left: 50%;
       width: min(760px, calc(100vw - 24px));
       margin: 0 !important;
-      padding: 14px 16px;
+      padding: 14px 18px;
       transform: translateX(-50%);
       border: 1px solid color-mix(in srgb, var(--brand-orange) 48%, var(--border-color));
-      border-radius: 14px;
-      background: var(--surface);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+      border-radius: 20px;
+      background: var(--surface-elevated);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
     }
     @media (min-width: 992px) {
       .navbar .container { max-width: 1120px; }
@@ -490,7 +501,7 @@
 
     function normalizarNombreMarca(marca) {
       return String(marca || '').normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .trim()
         .toLocaleLowerCase('es');
     }
@@ -506,7 +517,7 @@
 
     function obtenerRutaLogoMarcaPdf(marca) {
       const limpio = String(marca || '').normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .trim()
         .toUpperCase()
         .replace(/[^A-Z0-9]+/g, '_');
@@ -813,7 +824,7 @@
       const marcas = getById('seleccionarTodas').checked
         ? ['MULTIMARCAS', 'CEBRA']
         : obtenerMarcasSeleccionadas()
-          .map(nombre => nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+          .map(nombre => nombre.normalize('NFD').replace(/[̀-ͯ]/g, ''))
           .map(nombre => nombre.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toUpperCase())
           .filter(Boolean);
       const nombreMarcas = marcas.length === 1 ? marcas[0] : marcas.join('_') || 'SELECCION';
@@ -1026,7 +1037,7 @@
       const nombre = String(producto.nombre || '').trim().toLocaleUpperCase('es');
       const empaque = String(producto.empaque || '').trim();
       if (!empaque) return nombre;
-      const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('es');
+      const normalizar = texto => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleUpperCase('es');
       const palabrasDescripcion = normalizar(nombre).split(/[^A-Z0-9]+/).filter(Boolean);
       const palabrasEmpaque = normalizar(empaque).split(/[^A-Z0-9]+/).filter(Boolean);
       const empaqueIncluido = palabrasEmpaque.length <= palabrasDescripcion.length &&
