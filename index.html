@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Portal de Pedidos de LIMZA GROUP</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content">
   <meta name="description" content="Consulta el catálogo de LIMZA GROUP y prepara tu pedido en línea.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
@@ -22,7 +22,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <style>
-    html { scrollbar-gutter: stable; }
+    html, body { scrollbar-gutter: stable; overscroll-behavior: none; }
     :root {
       color-scheme: dark;
       --navbar-bg: #0c0d0e;
@@ -51,6 +51,8 @@
       background-color: var(--navbar-bg) !important;
       border-bottom: 2px solid var(--brand-orange) !important;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
       z-index: 1050;
     }
     .navbar-brand { font-weight: 700; letter-spacing: -0.5px; }
@@ -126,7 +128,7 @@
     /* Barra de búsqueda flotante estilo píldora M3 */
     .search-container {
       position: sticky;
-      top: 85px;
+      top: 62px;
       z-index: 1030;
       background-color: transparent;
       padding-top: 14px;
@@ -477,12 +479,14 @@
     #btnAbrirModal span {
       font-size: 1.08rem;
     }
-    /* Toast flotante Material Design 3 */
+    /* Toast flotante dinámico Material Design 3 */
     .toast-aviso {
       position: fixed;
-      top: 90px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 72px;
+      left: 0;
+      right: 0;
+      margin-inline: auto;
+      transform: translateY(-4px);
       background: var(--surface-elevated);
       border: 1px solid var(--border-color);
       color: var(--text-main);
@@ -498,10 +502,11 @@
       transition: opacity 0.25s ease, transform 0.25s ease;
       text-align: left;
       width: fit-content;
-      max-width: min(92vw, 420px);
+      max-width: min(92vw, 460px);
     }
     .toast-aviso > div {
       justify-content: flex-start !important;
+      align-items: center !important;
       gap: 10px !important;
     }
     .toast-aviso i {
@@ -514,7 +519,7 @@
     }
     .toast-aviso.show {
       opacity: 1;
-      transform: translate(-50%, 5px);
+      transform: translateY(4px);
     }
     /* Resumen del pedido y panel lateral */
     .order-summary {
@@ -534,7 +539,7 @@
       height: 0;
       max-height: none;
       overflow-y: auto;
-      overscroll-behavior: contain;
+      overscroll-behavior: none;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       scrollbar-width: thin;
@@ -694,11 +699,11 @@
       }
       .desktop-order-panel {
         position: sticky;
-        top: 108px;
+        top: 84px;
         display: flex;
         flex-direction: column;
         gap: 12px;
-        height: calc(100dvh - 192px);
+        height: calc(100dvh - 168px);
         min-height: 280px;
         max-height: none;
         padding: 18px;
@@ -841,7 +846,7 @@
     .order-customer-details .order-field .form-control {
       min-height: 46px;
       padding: 0.65rem 0.9rem;
-      font-size: 1.02rem;
+      font-size: 16px;
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .order-customer-details .order-field .form-control::placeholder {
@@ -957,6 +962,12 @@
     #modalFinalizar .modal-content {
       height: 100%;
     }
+    #modalFinalizar,
+    #modalFinalizar .modal-dialog,
+    #modalFinalizar .modal-content {
+      touch-action: pan-y;
+      overscroll-behavior: none;
+    }
     #modalFinalizar .modal-body {
       display: flex;
       flex: 1 1 auto;
@@ -964,14 +975,15 @@
       min-height: 0;
       overflow-x: hidden;
       overflow-y: auto;
-      overscroll-behavior: contain;
+      overscroll-behavior: none;
+      touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
     }
     @media (max-width: 991.98px) {
-      #modalFinalizar .order-modal-dialog[style*="height"] .order-summary {
+      #modalFinalizar.is-keyboard-open .order-summary {
         flex: 0 0 auto;
       }
-      #modalFinalizar .order-modal-dialog[style*="height"] .order-summary-list {
+      #modalFinalizar.is-keyboard-open .order-summary-list {
         height: auto;
         max-height: 116px;
       }
@@ -1230,9 +1242,9 @@
     </div>
   </div>
   <nav class="navbar navbar-dark sticky-top" aria-label="Navegación principal" style="background-color: var(--navbar-bg); z-index: 1050; border-bottom: 2px solid var(--brand-orange);">
-    <div class="container py-2 d-flex justify-content-between align-items-center">
+    <div class="container py-0 d-flex justify-content-between align-items-center">
       <!-- LOGOTIPO CORPORATIVO -->
-      <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="220" height="55" fetchpriority="high" style="max-height: 55px; width: auto; object-fit: contain;">
+      <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="168" height="42" fetchpriority="high" style="max-height: 42px; width: auto; object-fit: contain;">
       <div class="navbar-actions">
         <button id="btnAbrirMenu" class="menu-toggle" type="button" aria-expanded="false" aria-label="Abrir menú" title="Abrir menú" aria-controls="menuPrincipal">
           <span class="menu-toggle-icon" aria-hidden="true"></span>
@@ -1407,17 +1419,113 @@
   <script src="./supabase-config.js"></script>
   <script src="./index-app.js?v=5"></script>
   <script>
-    document.addEventListener('focusin', (e) => {
+    (() => {
+      const modalEl = document.getElementById('modalFinalizar');
+      const modalDialog = modalEl && modalEl.querySelector('.order-modal-dialog');
+      const modalBody = modalEl && modalEl.querySelector('.modal-body');
       const form = document.getElementById('formularioPedido');
-      const modalBody = document.querySelector('#modalFinalizar .modal-body');
-      if (!form || !modalBody || !form.contains(e.target)) return;
-      const desplazarCampo = () => {
-        const campo = e.target.closest('.order-field') || e.target;
-        campo.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      };
-      setTimeout(desplazarCampo, 140);
-      setTimeout(desplazarCampo, 340);
-    });
+      let alturaBasePantalla = window.innerHeight;
+
+      function sincronizarEstadoTecladoModal() {
+        if (!modalEl || !modalDialog) return;
+        if (window.innerWidth >= 992) {
+          modalEl.classList.remove('is-keyboard-open');
+          modalDialog.style.height = '';
+          modalDialog.style.maxHeight = '';
+          return;
+        }
+        const vv = window.visualViewport;
+        const alturaActual = vv ? vv.height : window.innerHeight;
+        if (alturaActual > alturaBasePantalla) {
+          alturaBasePantalla = alturaActual;
+        }
+        const tecladoVisible = (alturaBasePantalla - alturaActual) > 120;
+        modalEl.classList.toggle('is-keyboard-open', tecladoVisible);
+        if (tecladoVisible) {
+          const margen = window.innerWidth < 576 ? 8 : 16;
+          const altoDisponible = Math.max(260, Math.round(alturaActual - margen));
+          modalDialog.style.height = `${altoDisponible}px`;
+          modalDialog.style.maxHeight = `${altoDisponible}px`;
+        } else {
+          modalDialog.style.height = '';
+          modalDialog.style.maxHeight = '';
+          if (modalBody) modalBody.scrollTop = 0;
+        }
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', sincronizarEstadoTecladoModal);
+      }
+      window.addEventListener('resize', () => {
+        if (!window.visualViewport) sincronizarEstadoTecladoModal();
+      });
+
+      if (modalEl) {
+        modalEl.addEventListener('shown.bs.modal', () => {
+          alturaBasePantalla = Math.max(alturaBasePantalla, window.innerHeight);
+          sincronizarEstadoTecladoModal();
+        });
+        modalEl.addEventListener('hidden.bs.modal', () => {
+          modalEl.classList.remove('is-keyboard-open');
+          modalDialog.style.height = '';
+          modalDialog.style.maxHeight = '';
+        });
+
+        // Bloquear zoom con dos dedos dentro del formulario/modal
+        modalEl.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length > 1) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        modalEl.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches.length > 1) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+      }
+
+      // Evitar efecto elástico al llegar al tope superior o inferior de las listas desplazables
+      function bloquearReboteEnLimites(contenedor) {
+        if (!contenedor) return;
+        let inicioY = 0;
+        contenedor.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            inicioY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        contenedor.addEventListener('touchmove', (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          const actualY = e.touches[0].clientY;
+          const deltaY = actualY - inicioY;
+          const maxScroll = contenedor.scrollHeight - contenedor.clientHeight;
+          if (maxScroll <= 0) {
+            e.preventDefault();
+            return;
+          }
+          if ((contenedor.scrollTop <= 0 && deltaY > 0) ||
+              (contenedor.scrollTop >= maxScroll - 1 && deltaY < 0)) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+      }
+
+      bloquearReboteEnLimites(document.getElementById('modalListaItems'));
+      bloquearReboteEnLimites(document.getElementById('desktopListaItems'));
+      bloquearReboteEnLimites(modalBody);
+
+      document.addEventListener('focusin', (e) => {
+        if (!form || !modalBody || !form.contains(e.target)) return;
+        const desplazarCampo = () => {
+          sincronizarEstadoTecladoModal();
+          const campo = e.target.closest('.order-field') || e.target;
+          campo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        };
+        setTimeout(desplazarCampo, 140);
+        setTimeout(desplazarCampo, 340);
+      });
+    })();
   </script>
   <script src="navigation.js"></script>
   <script src="usdt-rate.js?v=14"></script>

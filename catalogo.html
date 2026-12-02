@@ -47,6 +47,8 @@
     .text-primary { color: var(--brand-orange) !important; }
     .navbar {
       z-index: 1050;
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
       border-bottom: 2px solid var(--brand-orange);
       background: var(--navbar-bg);
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
@@ -67,7 +69,7 @@
     }
     .search-container {
       position: sticky;
-      top: 85px;
+      top: 62px;
       z-index: 1030;
       padding: 14px 0 10px;
       background: transparent;
@@ -435,9 +437,9 @@
 <body>
   <a class="visually-hidden-focusable position-fixed top-0 start-0 m-2 p-2 bg-light text-dark rounded" href="#contenidoPrincipal">Saltar al contenido</a>
   <nav class="navbar navbar-dark sticky-top" aria-label="Navegación principal">
-    <div class="container py-2 d-flex justify-content-between align-items-center">
+    <div class="container py-0 d-flex justify-content-between align-items-center">
       <a href="./" aria-label="Ir a pedidos">
-        <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="220" height="55" fetchpriority="high" style="max-height: 55px; width: auto; object-fit: contain;">
+        <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="168" height="42" fetchpriority="high" style="max-height: 42px; width: auto; object-fit: contain;">
       </a>
       <div class="navbar-actions">
         <button id="btnAbrirMenu" class="menu-toggle" type="button" aria-expanded="false" aria-label="Abrir menú" title="Abrir menú" aria-controls="menuPrincipal">
