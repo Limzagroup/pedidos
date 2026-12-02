@@ -966,10 +966,15 @@
       if (logoMarca) {
         const marcaProducto = String(producto.categoria || '').trim().toUpperCase();
         const xLogo = x + 6.055;
-        const separacionSegura = marcaProducto === 'LUCERNA' ? 40 : ['TUBRICA', 'EMTOP', 'EXCELINE', 'VISALOCK'].includes(marcaProducto) ? 26 : 8;
+        const separacionSegura = marcaProducto === 'LUCERNA'
+          ? 40
+          : ['TUBRICA', 'EMTOP', 'EXCELINE', 'EXCELL', 'VISALOCK'].includes(marcaProducto)
+            ? 26
+            : 8;
         const anchoMaximoLogo = Math.max(0, Math.min(anchoTarjeta - 12.11, izquierdaPrecio - xLogo - separacionSegura, izquierdaCodigo - xLogo - separacionSegura));
         const ajusteVerticalLogo = marcaProducto === 'TUBRICA' ? -3 : 0;
-        const cajaLogo = { x: xLogo, y: yInferiorTarjeta + 4.3524 + ajusteVerticalLogo, width: anchoMaximoLogo, height: 20 };
+        const altoMaximoLogo = marcaProducto === 'EXCELL' ? 14 : 20;
+        const cajaLogo = { x: xLogo, y: yInferiorTarjeta + 4.3524 + ajusteVerticalLogo, width: anchoMaximoLogo, height: altoMaximoLogo };
         const escalaLogo = Math.min(cajaLogo.width / logoMarca.width, cajaLogo.height / logoMarca.height);
         pagina.drawImage(logoMarca, {
           x: cajaLogo.x, y: cajaLogo.y, width: logoMarca.width * escalaLogo, height: logoMarca.height * escalaLogo
