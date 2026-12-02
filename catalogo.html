@@ -235,16 +235,17 @@
       margin-bottom: 4px !important;
     }
     .product-brand {
-      display: inline-flex;
-      align-items: center;
-      max-width: 70%;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--brand-orange-light);
-      overflow-wrap: anywhere;
+      min-width: 0;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      overflow-wrap: break-word;
+      word-break: normal;
       color: var(--brand-orange);
-      font-size: 0.78rem;
+      font-size: 0.84rem;
       font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.2;
     }
     .paint-color-name,
     .product-empaque {
@@ -394,7 +395,7 @@
         margin-bottom: 8px;
         border-radius: 11px;
       }
-      .product-brand { max-width: 75%; padding: 3px 8px; font-size: 0.7rem; }
+      .product-brand { max-width: none; padding: 0; font-size: 0.74rem; }
       .product-name {
         min-height: 2.45rem;
         margin-bottom: 0.5rem !important;
@@ -408,7 +409,8 @@
       .paint-swatch { flex-basis: 27px; width: 27px; height: 27px; }
       .paint-presentations { gap: 5px; margin-bottom: 9px; }
       .paint-presentation { min-height: 33px; padding: 4px 6px; font-size: 0.76rem; }
-      .product-card-footer { flex-wrap: wrap; row-gap: 0.4rem; }
+      .product-card-footer { flex-wrap: nowrap; align-items: flex-end; gap: 6px; }
+      .product-price-details { flex-shrink: 0; }
       .product-price { font-size: calc(1.15rem + 2px); }
       .product-code { font-size: 0.66rem; }
     }

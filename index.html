@@ -44,7 +44,7 @@
       background-color: var(--bg-color);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--text-main);
-      padding-bottom: calc(108px + env(safe-area-inset-bottom));
+      padding-bottom: calc(136px + env(safe-area-inset-bottom));
       line-height: 1.5;
     }
     .navbar {
@@ -317,8 +317,8 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      min-width: 182px;
-      height: 44px;
+      min-width: 158px;
+      height: 42px;
       padding: 2px 6px;
       overflow: hidden;
       border: 1px solid var(--brand-orange);
@@ -329,13 +329,14 @@
     .qty-editor-actions {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      max-width: 100%;
     }
     .qty-editor-delete {
-      width: 40px;
-      min-width: 40px;
-      height: 40px;
-      min-height: 40px;
+      width: 38px;
+      min-width: 38px;
+      height: 38px;
+      min-height: 38px;
       padding: 0;
       display: inline-flex;
       align-items: center;
@@ -353,10 +354,10 @@
       color: #ffffff;
     }
     .qty-editor-confirm {
-      width: 32px;
-      min-width: 32px;
-      height: 32px;
-      min-height: 32px;
+      width: 30px;
+      min-width: 30px;
+      height: 30px;
+      min-height: 30px;
       padding: 0;
       display: inline-flex;
       align-items: center;
@@ -365,11 +366,28 @@
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
     }
     .qty-editor-pill .qty-input {
-      width: 56px;
-      min-width: 56px;
+      width: 46px;
+      min-width: 46px;
+    }
+    @media (max-width: 390px) {
+      .qty-editor-pill {
+        min-width: 146px;
+        gap: 2px;
+        padding: 2px 5px;
+      }
+      .qty-editor-pill .qty-input {
+        width: 40px;
+        min-width: 40px;
+      }
+      .qty-editor-delete {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+      }
     }
     .qty-editor-confirm:hover,
     .qty-editor-confirm:active {
@@ -1191,6 +1209,7 @@
         </div>
       </section>
       <button class="btn btn-primary w-100 py-2 fw-bold shadow-sm checkout-review-button" id="btnAbrirPedidoDesktop" type="button" disabled>
+        <i class="bi bi-bag-check" aria-hidden="true"></i>
         <span>Revisar</span>
         <i class="bi bi-arrow-right-short checkout-review-arrow" aria-hidden="true"></i>
       </button>
@@ -1207,6 +1226,7 @@
         </div>
       </div>
       <button class="btn btn-primary px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-2 checkout-review-button" id="btnAbrirModal" disabled>
+        <i class="bi bi-bag-check" aria-hidden="true"></i>
         <span>Revisar</span>
         <i class="bi bi-arrow-right-short checkout-review-arrow" aria-hidden="true"></i>
       </button>
