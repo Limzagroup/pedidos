@@ -1,4 +1,4 @@
-const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
+    const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
     const CACHE_CATALOGO_LOCAL_KEY = 'limza-catalogo-supabase-v1';
     const CACHE_CARRITO_LOCAL_KEY = 'limza-pedido-carrito-v1';
     const TIMEOUT_CATALOGO_MS = 10000;
@@ -98,6 +98,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       const barraCheckout = getById('barraCheckout');
       const modalFinalizar = getById('modalFinalizar');
       const modalDialog = modalFinalizar ? modalFinalizar.querySelector('.order-modal-dialog') : null;
+      const modalBody = modalFinalizar ? modalFinalizar.querySelector('.modal-body') : null;
       const formPedido = getById('formularioPedido');
 
       const esCampoTextoMovil = (el) => {
@@ -107,6 +108,15 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         if (tag !== 'INPUT') return false;
         const tipo = (el.type || 'text').toLowerCase();
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
+      };
+
+      const centrarCampoEnModal = (elemento) => {
+        if (!modalBody || !elemento || window.innerWidth >= 992) return;
+        const campo = elemento.closest('.order-field') || elemento;
+        const bodyRect = modalBody.getBoundingClientRect();
+        const campoRect = campo.getBoundingClientRect();
+        const objetivoTop = bodyRect.top + 18;
+        modalBody.scrollTop += campoRect.top - objetivoTop;
       };
 
       if (formPedido) {
@@ -123,6 +133,14 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       const sincronizarVisibilidadBarra = () => {
         const esMovil = window.innerWidth < 992;
         if (!esMovil) tecladoMovilAbierto = false;
+
+        if (modalFinalizar) {
+          const enCampo = tecladoMovilAbierto && esMovil && formPedido && formPedido.contains(document.activeElement);
+          modalFinalizar.classList.toggle('is-keyboard-open', Boolean(enCampo));
+          if (!enCampo && modalBody) {
+            modalBody.scrollTop = 0;
+          }
+        }
 
         if (barraCheckout) {
           barraCheckout.style.top = '';
@@ -146,6 +164,10 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         if (!esCampoTextoMovil(e.target)) return;
         tecladoMovilAbierto = true;
         sincronizarVisibilidadBarra();
+        if (formPedido && modalBody && formPedido.contains(e.target)) {
+          requestAnimationFrame(() => centrarCampoEnModal(e.target));
+          setTimeout(() => centrarCampoEnModal(e.target), 160);
+        }
       });
 
       document.addEventListener('focusout', (e) => {
@@ -168,10 +190,12 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       if (modalFinalizar) {
         modalFinalizar.addEventListener('shown.bs.modal', () => {
           tecladoMovilAbierto = false;
+          if (modalBody) modalBody.scrollTop = 0;
           sincronizarVisibilidadBarra();
         });
         modalFinalizar.addEventListener('hidden.bs.modal', () => {
           tecladoMovilAbierto = false;
+          if (modalBody) modalBody.scrollTop = 0;
           sincronizarVisibilidadBarra();
         });
       }
@@ -355,6 +379,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       document.getElementById('cargando').setAttribute('aria-busy', 'false');
       filtrarCatalogo();
     }
+    // --- SISTEMA DE ALERTA PERSONALIZADO ---
     function mostrarAlertaPersonalizada(titulo, mensaje, tipo) {
       const icono = document.getElementById('alertaIcono');
       if (tipo === 'exito') {

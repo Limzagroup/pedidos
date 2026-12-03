@@ -125,6 +125,7 @@
       cursor: not-allowed;
       opacity: 0.55;
     }
+    /* Barra de búsqueda flotante estilo píldora M3 */
     .search-container {
       position: sticky;
       top: 62px;
@@ -205,6 +206,7 @@
       color: #ef4444;
       background: var(--brand-orange-light);
     }
+    /* Tarjetas de producto Material Design 3 */
     .card-product {
       height: 100%;
       color: var(--text-main);
@@ -411,6 +413,7 @@
       appearance: textfield;
       -moz-appearance: textfield;
     }
+    /* Barra inferior flotante Material Design 3 */
     .bottom-checkout-bar {
       position: fixed;
       bottom: calc(10px + env(safe-area-inset-bottom));
@@ -476,6 +479,7 @@
     #btnAbrirModal span {
       font-size: 1.08rem;
     }
+    /* Toast flotante dinámico Material Design 3 */
     .toast-aviso {
       position: fixed;
       top: 72px;
@@ -517,6 +521,7 @@
       opacity: 1;
       transform: translateY(4px);
     }
+    /* Resumen del pedido y panel lateral */
     .order-summary {
       display: flex;
       flex: 1 1 0%;
@@ -749,6 +754,7 @@
         display: none !important;
       }
     }
+    /* Modales y campos Outlined Material 3 */
     .modal-content {
       color: var(--text-main);
       background: var(--surface);
@@ -961,12 +967,27 @@
       flex-direction: column;
       min-height: 0;
       padding: 0.5rem 1rem 0.75rem;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     #modalFinalizar .order-summary {
       flex: 1 1 0%;
       min-height: 68px;
       margin-bottom: 16px !important;
+    }
+    @media (max-width: 991.98px) {
+      #modalFinalizar.is-keyboard-open .order-summary {
+        flex: 0 0 auto;
+      }
+      #modalFinalizar.is-keyboard-open .order-summary-list {
+        height: auto;
+        max-height: 92px;
+      }
+      #modalFinalizar.is-keyboard-open .modal-body {
+        padding-bottom: 52dvh;
+      }
     }
     #modalFinalizar .order-summary-list {
       overscroll-behavior: contain;
@@ -993,6 +1014,7 @@
     #modalAlerta .btn {
       border-radius: 999px !important;
     }
+    /* Modo Claro Material Design 3 */
     body.light-mode {
       color-scheme: light;
       --navbar-bg: #0c0d0e;
@@ -1230,6 +1252,7 @@
   </div>
   <nav class="navbar navbar-dark sticky-top" aria-label="Navegación principal" style="background-color: var(--navbar-bg); z-index: 1050; border-bottom: 2px solid var(--brand-orange);">
     <div class="container py-0 d-flex justify-content-between align-items-center">
+      <!-- LOGOTIPO CORPORATIVO -->
       <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="168" height="42" fetchpriority="high" style="max-height: 42px; width: auto; object-fit: contain;">
       <div class="navbar-actions">
         <button id="btnAbrirMenu" class="menu-toggle" type="button" aria-expanded="false" aria-label="Abrir menú" title="Abrir menú" aria-controls="menuPrincipal">
@@ -1310,6 +1333,7 @@
       </button>
     </div>
   </div>
+  <!-- Modal de Orden Principal -->
   <div class="modal fade" id="modalFinalizar" tabindex="-1" aria-hidden="true" aria-labelledby="tituloModalFinalizar" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable order-modal-dialog">
       <div class="modal-content border-0 shadow-lg">
@@ -1385,6 +1409,7 @@
       </div>
     </div>
   </div>
+  <!-- Modal de Alerta Táctica -->
   <div class="modal fade" id="modalAlerta" tabindex="-1" aria-hidden="true" aria-labelledby="alertaTitulo" aria-describedby="alertaMensaje" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered modal-sm">
       <div class="modal-content border-0 shadow-lg">
@@ -1401,7 +1426,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./index-app.js?v=14"></script>
+  <script src="./index-app.js?v=15"></script>
   <script>
     (() => {
       const modalEl = document.getElementById('modalFinalizar');
