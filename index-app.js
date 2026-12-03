@@ -97,6 +97,7 @@
     function instalarAjusteTecladoMovil() {
       const barraCheckout = getById('barraCheckout');
       const modalFinalizar = getById('modalFinalizar');
+      const modalBody = modalFinalizar ? modalFinalizar.querySelector('.modal-body') : null;
       const formPedido = getById('formularioPedido');
 
       const esCampoTextoMovil = (el) => {
@@ -122,6 +123,15 @@
       const sincronizarVisibilidadBarra = () => {
         const esMovil = window.innerWidth < 992;
         if (!esMovil) tecladoMovilAbierto = false;
+
+        const campoActivo = esCampoTextoMovil(document.activeElement);
+        if (modalFinalizar) {
+          const abrirColapso = tecladoMovilAbierto && esMovil && campoActivo;
+          modalFinalizar.classList.toggle('is-keyboard-open', Boolean(abrirColapso));
+          if (!abrirColapso && modalBody) {
+            modalBody.scrollTop = 0;
+          }
+        }
 
         if (barraCheckout) {
           barraCheckout.style.top = '';
@@ -161,10 +171,12 @@
       if (modalFinalizar) {
         modalFinalizar.addEventListener('shown.bs.modal', () => {
           tecladoMovilAbierto = false;
+          if (modalBody) modalBody.scrollTop = 0;
           sincronizarVisibilidadBarra();
         });
         modalFinalizar.addEventListener('hidden.bs.modal', () => {
           tecladoMovilAbierto = false;
+          if (modalBody) modalBody.scrollTop = 0;
           sincronizarVisibilidadBarra();
         });
       }
