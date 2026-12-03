@@ -110,13 +110,17 @@
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
       };
 
-      const centrarCampoEnModal = (elemento) => {
+      const ajustarScrollCampoVisible = (elemento) => {
         if (!modalBody || !elemento || window.innerWidth >= 992) return;
         const campo = elemento.closest('.order-field') || elemento;
         const bodyRect = modalBody.getBoundingClientRect();
         const campoRect = campo.getBoundingClientRect();
-        const objetivoTop = bodyRect.top + 18;
-        modalBody.scrollTop += campoRect.top - objetivoTop;
+        const zonaVisibleInferior = bodyRect.top + Math.round(window.innerHeight * 0.44);
+        if (campoRect.bottom > zonaVisibleInferior) {
+          modalBody.scrollTop += campoRect.bottom - zonaVisibleInferior;
+        } else if (campoRect.top < bodyRect.top + 8) {
+          modalBody.scrollTop += campoRect.top - bodyRect.top - 8;
+        }
       };
 
       if (formPedido) {
@@ -165,8 +169,8 @@
         tecladoMovilAbierto = true;
         sincronizarVisibilidadBarra();
         if (formPedido && modalBody && formPedido.contains(e.target)) {
-          requestAnimationFrame(() => centrarCampoEnModal(e.target));
-          setTimeout(() => centrarCampoEnModal(e.target), 160);
+          requestAnimationFrame(() => ajustarScrollCampoVisible(e.target));
+          setTimeout(() => ajustarScrollCampoVisible(e.target), 150);
         }
       });
 
