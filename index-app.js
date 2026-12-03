@@ -105,11 +105,30 @@
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
       };
 
+      const desplazarCampoEnModal = (elemento) => {
+        if (!modalBody || !elemento || window.innerWidth >= 992) return;
+        const campo = elemento.closest('.order-field') || elemento;
+        const bodyRect = modalBody.getBoundingClientRect();
+        const campoRect = campo.getBoundingClientRect();
+        const margenSuperior = 14;
+        const margenInferior = 26;
+        if (campoRect.top < bodyRect.top + margenSuperior) {
+          modalBody.scrollTop += campoRect.top - bodyRect.top - margenSuperior;
+        } else if (campoRect.bottom > bodyRect.bottom - margenInferior) {
+          modalBody.scrollTop += campoRect.bottom - bodyRect.bottom + margenInferior;
+        }
+      };
+
       const sincronizarPosicionTeclado = () => {
         const esMovil = window.innerWidth < 992;
         if (!esMovil) {
           tecladoMovilAbierto = false;
-          if (modalFinalizar) modalFinalizar.classList.remove('is-keyboard-open');
+          if (modalFinalizar) {
+            modalFinalizar.classList.remove('is-keyboard-open');
+            modalFinalizar.style.top = '';
+            modalFinalizar.style.height = '';
+            modalFinalizar.style.bottom = '';
+          }
           if (modalDialog) {
             modalDialog.style.height = '';
             modalDialog.style.maxHeight = '';
@@ -123,13 +142,13 @@
 
         const vv = window.visualViewport;
         const alturaActual = vv ? vv.height : window.innerHeight;
+        const offsetTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
         if (alturaActual > alturaBasePantalla) {
           alturaBasePantalla = alturaActual;
         }
         const diferenciaAltura = alturaBasePantalla - alturaActual;
         const campoActivo = esCampoTextoMovil(document.activeElement);
 
-        // Detectar teclado real por altura de viewport (funciona incluso al ocultar teclado sin perder foco en Android)
         if (vv) {
           tecladoMovilAbierto = diferenciaAltura > 110;
         } else {
@@ -148,14 +167,23 @@
         if (modalFinalizar && modalDialog) {
           modalFinalizar.classList.toggle('is-keyboard-open', tecladoMovilAbierto);
           if (tecladoMovilAbierto) {
+            const altoVisible = Math.max(240, Math.round(alturaActual));
             const margen = window.innerWidth < 576 ? 8 : 16;
-            const altoDisponible = Math.max(240, Math.round(alturaActual - margen));
-            modalDialog.style.height = `${altoDisponible}px`;
-            modalDialog.style.maxHeight = `${altoDisponible}px`;
+            const altoDialogo = Math.max(224, altoVisible - margen);
+            modalFinalizar.style.top = `${offsetTop}px`;
+            modalFinalizar.style.height = `${altoVisible}px`;
+            modalFinalizar.style.bottom = 'auto';
+            modalDialog.style.height = `${altoDialogo}px`;
+            modalDialog.style.maxHeight = `${altoDialogo}px`;
+            if (campoActivo) {
+              desplazarCampoEnModal(document.activeElement);
+            }
           } else {
+            modalFinalizar.style.top = '';
+            modalFinalizar.style.height = '';
+            modalFinalizar.style.bottom = '';
             modalDialog.style.height = '';
             modalDialog.style.maxHeight = '';
-            if (modalBody) modalBody.scrollTop = 0;
           }
         }
       };
@@ -164,6 +192,7 @@
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', sincronizarPosicionTeclado);
+        window.visualViewport.addEventListener('scroll', sincronizarPosicionTeclado);
       }
       window.addEventListener('resize', () => {
         if (!tecladoMovilAbierto) {
@@ -177,13 +206,15 @@
         tecladoMovilAbierto = true;
         sincronizarPosicionTeclado();
         if (formPedido && modalBody && formPedido.contains(e.target)) {
-          const desplazarCampo = () => {
+          requestAnimationFrame(() => desplazarCampoEnModal(e.target));
+          setTimeout(() => {
             sincronizarPosicionTeclado();
-            const campo = e.target.closest('.order-field') || e.target;
-            campo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-          };
-          setTimeout(desplazarCampo, 120);
-          setTimeout(desplazarCampo, 320);
+            desplazarCampoEnModal(e.target);
+          }, 140);
+          setTimeout(() => {
+            sincronizarPosicionTeclado();
+            desplazarCampoEnModal(e.target);
+          }, 340);
         }
       });
 
@@ -199,11 +230,15 @@
             alturaBasePantalla,
             window.visualViewport ? window.visualViewport.height : window.innerHeight
           );
+          if (modalBody) modalBody.scrollTop = 0;
           sincronizarPosicionTeclado();
         });
         modalFinalizar.addEventListener('hidden.bs.modal', () => {
           tecladoMovilAbierto = false;
           modalFinalizar.classList.remove('is-keyboard-open');
+          modalFinalizar.style.top = '';
+          modalFinalizar.style.height = '';
+          modalFinalizar.style.bottom = '';
           if (modalDialog) {
             modalDialog.style.height = '';
             modalDialog.style.maxHeight = '';

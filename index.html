@@ -539,7 +539,7 @@
       height: 0;
       max-height: none;
       overflow-y: auto;
-      overscroll-behavior: none;
+      overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       scrollbar-width: thin;
@@ -975,38 +975,11 @@
       min-height: 0;
       overflow-x: hidden;
       overflow-y: auto;
-      overscroll-behavior: none;
+      overscroll-behavior: contain;
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
     }
-    @media (max-width: 991.98px) {
-      #modalFinalizar.is-keyboard-open .modal-header {
-        padding: 0.65rem 1rem 0.25rem;
-      }
-      #modalFinalizar.is-keyboard-open .modal-body {
-        padding: 0.5rem 1rem 0.75rem;
-      }
-      #modalFinalizar.is-keyboard-open .order-summary {
-        flex: 0 0 auto;
-        padding: 6px 14px;
-        margin-bottom: 14px !important;
-        border-radius: 14px;
-      }
-      #modalFinalizar.is-keyboard-open .order-summary-list {
-        display: none;
-      }
-      #modalFinalizar.is-keyboard-open .order-total {
-        padding-top: 0;
-        margin-top: 0;
-        border-top: 0;
-      }
-      #modalFinalizar.is-keyboard-open .order-total-value {
-        font-size: 1.3rem;
-      }
-      #modalFinalizar.is-keyboard-open .modal-footer {
-        padding: 0.35rem 1rem 0.65rem;
-      }
-    }
+
     #modalFinalizar .modal-footer {
       display: block;
       flex-shrink: 0;
@@ -1249,6 +1222,47 @@
         transition-duration: 0.01ms !important;
       }
     }
+    @media (max-width: 991.98px) {
+      #modalFinalizar.is-keyboard-open {
+        overflow: hidden !important;
+      }
+      #modalFinalizar.is-keyboard-open .order-modal-dialog {
+        align-items: flex-start !important;
+        min-height: 0 !important;
+        margin: 4px auto !important;
+      }
+      #modalFinalizar.is-keyboard-open .modal-header {
+        padding: 0.6rem 1rem 0.25rem !important;
+      }
+      #modalFinalizar.is-keyboard-open .modal-body {
+        padding: 0.5rem 1rem 0.85rem !important;
+      }
+      #modalFinalizar.is-keyboard-open .order-summary {
+        flex: 0 0 auto !important;
+        padding: 6px 14px !important;
+        margin-bottom: 14px !important;
+        border-radius: 14px !important;
+      }
+      #modalFinalizar.is-keyboard-open .order-summary-list {
+        display: none !important;
+      }
+      #modalFinalizar.is-keyboard-open .order-total {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+        border-top: 0 !important;
+      }
+      #modalFinalizar.is-keyboard-open .order-total-value {
+        font-size: 1.25rem !important;
+      }
+      #modalFinalizar.is-keyboard-open .modal-footer {
+        padding: 0.35rem 1rem 0.6rem !important;
+      }
+      #modalFinalizar.is-keyboard-open #btnEnviar {
+        min-height: 40px !important;
+        padding-top: 0.4rem !important;
+        padding-bottom: 0.4rem !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="navigation.css">
 </head>
@@ -1436,45 +1450,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./index-app.js?v=6"></script>
+  <script src="./index-app.js?v=7"></script>
   <script>
     (() => {
       const modalEl = document.getElementById('modalFinalizar');
-      const modalBody = modalEl && modalEl.querySelector('.modal-body');
-
-      if (modalEl) {
-        modalEl.addEventListener('touchstart', (e) => {
-          if (e.touches && e.touches.length > 1) e.preventDefault();
-        }, { passive: false });
-        modalEl.addEventListener('touchmove', (e) => {
-          if (e.touches && e.touches.length > 1) e.preventDefault();
-        }, { passive: false });
-      }
-
-      function bloquearReboteEnLimites(contenedor) {
-        if (!contenedor) return;
-        let inicioY = 0;
-        contenedor.addEventListener('touchstart', (e) => {
-          if (e.touches && e.touches.length === 1) inicioY = e.touches[0].clientY;
-        }, { passive: true });
-        contenedor.addEventListener('touchmove', (e) => {
-          if (!e.touches || e.touches.length !== 1) return;
-          const deltaY = e.touches[0].clientY - inicioY;
-          const maxScroll = contenedor.scrollHeight - contenedor.clientHeight;
-          if (maxScroll <= 0) {
-            e.preventDefault();
-            return;
-          }
-          if ((contenedor.scrollTop <= 0 && deltaY > 0) ||
-              (contenedor.scrollTop >= maxScroll - 1 && deltaY < 0)) {
-            e.preventDefault();
-          }
-        }, { passive: false });
-      }
-
-      bloquearReboteEnLimites(document.getElementById('modalListaItems'));
-      bloquearReboteEnLimites(document.getElementById('desktopListaItems'));
-      bloquearReboteEnLimites(modalBody);
+      if (!modalEl) return;
+      modalEl.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+      modalEl.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
     })();
   </script>
   <script src="navigation.js"></script>
