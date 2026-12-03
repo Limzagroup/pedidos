@@ -348,6 +348,7 @@
       document.getElementById('cargando').setAttribute('aria-busy', 'false');
       filtrarCatalogo();
     }
+    // --- SISTEMA DE ALERTA PERSONALIZADO ---
     function mostrarAlertaPersonalizada(titulo, mensaje, tipo) {
       const icono = document.getElementById('alertaIcono');
       if (tipo === 'exito') {
