@@ -99,10 +99,6 @@
       const modalFinalizar = getById('modalFinalizar');
       const modalBody = modalFinalizar ? modalFinalizar.querySelector('.modal-body') : null;
       const formPedido = getById('formularioPedido');
-      let alturaBasePantalla = Math.max(
-        window.innerHeight,
-        window.visualViewport ? window.visualViewport.height : 0
-      );
 
       const esCampoTextoMovil = (el) => {
         if (!el || window.innerWidth >= 992) return false;
@@ -113,69 +109,98 @@
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
       };
 
+      // Desbloquear readonly solo al tocar/enfocar para impedir barra de autocompletado personal en Android/Samsung
+      if (formPedido) {
+        const habilitarEdicion = (e) => {
+          const input = e.target.closest('input');
+          if (input && input.hasAttribute('readonly')) {
+            input.removeAttribute('readonly');
+          }
+        };
+        formPedido.addEventListener('pointerdown', habilitarEdicion, true);
+        formPedido.addEventListener('focusin', habilitarEdicion, true);
+      }
+
       const desplazarCampoEnModal = (elemento) => {
         if (!modalBody || !elemento || window.innerWidth >= 992) return;
         const campo = elemento.closest('.order-field') || elemento;
         const bodyRect = modalBody.getBoundingClientRect();
         const campoRect = campo.getBoundingClientRect();
-        if (campoRect.top < bodyRect.top + 10) {
-          modalBody.scrollTop += campoRect.top - bodyRect.top - 10;
-        } else if (campoRect.bottom > bodyRect.bottom - 18) {
-          modalBody.scrollTop += campoRect.bottom - bodyRect.bottom + 18;
+        const limiteSuperior = bodyRect.top + 12;
+        // Mantener la casilla siempre en la mitad superior visible por encima del teclado superpuesto
+        const techoTeclado = Math.min(
+          bodyRect.bottom - 16,
+          Math.round((window.visualViewport ? window.visualViewport.height : window.innerHeight) * 0.45)
+        );
+        if (campoRect.top < limiteSuperior) {
+          modalBody.scrollTop += campoRect.top - limiteSuperior;
+        } else if (campoRect.bottom > techoTeclado) {
+          modalBody.scrollTop += campoRect.bottom - techoTeclado;
         }
       };
 
       const sincronizarVisibilidadBarra = () => {
+        const esMovil = window.innerWidth < 992;
+        if (!esMovil) tecladoMovilAbierto = false;
         if (barraCheckout) {
           barraCheckout.style.top = '';
           barraCheckout.style.bottom = '';
           const tieneItems = Object.keys(carrito).length > 0;
-          const ocultar = !tieneItems || (tecladoMovilAbierto && window.innerWidth < 992);
+          const ocultar = !tieneItems || (tecladoMovilAbierto && esMovil);
           barraCheckout.classList.toggle('d-none', ocultar);
           barraCheckout.setAttribute('aria-hidden', String(ocultar));
         }
-      };
-
-      const evaluarEstadoTeclado = () => {
-        if (window.innerWidth >= 992) {
-          tecladoMovilAbierto = false;
-          sincronizarVisibilidadBarra();
-          return;
-        }
-        const alturaActual = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        if (alturaActual > alturaBasePantalla) {
-          alturaBasePantalla = alturaActual;
-        }
-        tecladoMovilAbierto = (alturaBasePantalla - alturaActual) > 120;
-        sincronizarVisibilidadBarra();
-        if (tecladoMovilAbierto && esCampoTextoMovil(document.activeElement)) {
-          desplazarCampoEnModal(document.activeElement);
+        if (modalFinalizar) {
+          const enFormulario = tecladoMovilAbierto && esMovil && formPedido && formPedido.contains(document.activeElement);
+          modalFinalizar.classList.toggle('is-keyboard-open', Boolean(enFormulario));
+          if (!enFormulario && modalBody) {
+            modalBody.scrollTop = 0;
+          }
         }
       };
 
       window.actualizarPosicionBarraMovil = sincronizarVisibilidadBarra;
-
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', evaluarEstadoTeclado);
-      }
-      window.addEventListener('resize', evaluarEstadoTeclado);
 
       document.addEventListener('focusin', (e) => {
         if (!esCampoTextoMovil(e.target)) return;
         tecladoMovilAbierto = true;
         sincronizarVisibilidadBarra();
         if (formPedido && modalBody && formPedido.contains(e.target)) {
+          requestAnimationFrame(() => desplazarCampoEnModal(e.target));
           setTimeout(() => desplazarCampoEnModal(e.target), 140);
-          setTimeout(() => desplazarCampoEnModal(e.target), 340);
+          setTimeout(() => desplazarCampoEnModal(e.target), 320);
         }
       });
 
-      document.addEventListener('focusout', () => {
+      document.addEventListener('focusout', (e) => {
+        if (e.target && formPedido && formPedido.contains(e.target) && e.target.tagName === 'INPUT') {
+          e.target.setAttribute('readonly', 'readonly');
+        }
         setTimeout(() => {
           tecladoMovilAbierto = esCampoTextoMovil(document.activeElement);
-          evaluarEstadoTeclado();
+          sincronizarVisibilidadBarra();
         }, 120);
       });
+
+      window.addEventListener('resize', () => {
+        if (!esCampoTextoMovil(document.activeElement)) {
+          tecladoMovilAbierto = false;
+        }
+        sincronizarVisibilidadBarra();
+      });
+
+      if (modalFinalizar) {
+        modalFinalizar.addEventListener('shown.bs.modal', () => {
+          tecladoMovilAbierto = false;
+          if (modalBody) modalBody.scrollTop = 0;
+          sincronizarVisibilidadBarra();
+        });
+        modalFinalizar.addEventListener('hidden.bs.modal', () => {
+          tecladoMovilAbierto = false;
+          if (modalBody) modalBody.scrollTop = 0;
+          sincronizarVisibilidadBarra();
+        });
+      }
     }
     function leerCarritoGuardado() {
       try {

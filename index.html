@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Portal de Pedidos de LIMZA GROUP</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content">
   <meta name="description" content="Consulta el catálogo de LIMZA GROUP y prepara tu pedido en línea.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
@@ -973,6 +973,11 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
+    @media (max-width: 991.98px) {
+      #modalFinalizar.is-keyboard-open .modal-body {
+        padding-bottom: 54vh !important;
+      }
+    }
     #modalFinalizar .order-summary {
       flex: 1 1 0%;
       min-height: 104px;
@@ -1348,30 +1353,30 @@
           <div id="formularioPedido" class="order-customer-details" role="group" aria-label="Datos del pedido">
             <div class="order-field mb-2">
               <label for="clienteNombre" class="form-label order-field-label fw-semibold">Cliente</label>
-              <input type="text" id="clienteNombre" class="form-control px-3" maxlength="60" placeholder="Persona o Razón Social" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="clienteAyuda" aria-required="true" required>
+              <input type="text" id="clienteNombre" inputmode="text" readonly class="form-control px-3" maxlength="60" placeholder="Persona o Razón Social" autocomplete="new-password" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-describedby="clienteAyuda" aria-required="true" required>
               <div id="clienteAyuda" class="val-feedback val-feedback-invalid px-2"></div>
             </div>
             <div class="order-zone-vendedor-row mb-2">
               <div class="order-field order-zone-field">
                 <label for="zonaPedido" class="form-label order-field-label fw-semibold">Zona <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="zonaPedido" class="form-control px-3" maxlength="40" placeholder="Valencia" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="zonaAyuda">
+                <input type="text" id="zonaPedido" inputmode="text" readonly class="form-control px-3" maxlength="40" placeholder="Valencia" autocomplete="new-password" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-describedby="zonaAyuda">
                 <div id="zonaAyuda" class="val-feedback val-feedback-invalid px-2"></div>
               </div>
               <div class="order-field order-vendedor-field">
                 <label for="vendedorNombre" class="form-label order-field-label fw-semibold">Vendedor</label>
-                <input type="text" id="vendedorNombre" class="form-control px-3" maxlength="40" placeholder="Nombre y apellido" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="vendedorAyuda" aria-required="true" required>
+                <input type="text" id="vendedorNombre" inputmode="text" readonly class="form-control px-3" maxlength="40" placeholder="Nombre y apellido" autocomplete="new-password" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-describedby="vendedorAyuda" aria-required="true" required>
                 <div id="vendedorAyuda" class="val-feedback val-feedback-invalid px-2"></div>
               </div>
             </div>
             <div class="order-rif-comment-row mb-2">
               <div class="order-field order-rif-field">
                 <label for="clienteRif" class="form-label order-field-label fw-semibold">RIF cliente</label>
-                <input type="text" id="clienteRif" class="form-control px-3" maxlength="11" placeholder="J-123456789" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="rifAyuda">
+                <input type="text" id="clienteRif" inputmode="text" readonly class="form-control px-3" maxlength="11" placeholder="J-123456789" autocomplete="new-password" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-describedby="rifAyuda">
                 <div id="rifAyuda" class="val-feedback val-feedback-invalid px-2">Formato inválido. Usa V-, E-, J-, G-, P- o C- seguido de 6 a 9 dígitos.</div>
               </div>
               <div class="order-field order-comment-field">
                 <label for="comentarioPedido" class="form-label order-field-label fw-semibold">Comentarios <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="comentarioPedido" class="form-control px-3" maxlength="100" placeholder="Nota del pedido..." autocomplete="off" autocorrect="off" data-form-type="other" data-lpignore="true">
+                <input type="text" id="comentarioPedido" inputmode="text" readonly class="form-control px-3" maxlength="100" placeholder="Nota del pedido..." autocomplete="new-password" autocorrect="off" spellcheck="false">
               </div>
             </div>
           </div>
@@ -1416,7 +1421,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./index-app.js?v=11"></script>
+  <script src="./index-app.js?v=12"></script>
   <script>
     (() => {
       const modalEl = document.getElementById('modalFinalizar');
