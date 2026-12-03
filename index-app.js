@@ -1,4 +1,4 @@
-    const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
+const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
     const CACHE_CATALOGO_LOCAL_KEY = 'limza-catalogo-supabase-v1';
     const CACHE_CARRITO_LOCAL_KEY = 'limza-pedido-carrito-v1';
     const TIMEOUT_CATALOGO_MS = 10000;
@@ -99,10 +99,6 @@
       const modalFinalizar = getById('modalFinalizar');
       const modalBody = modalFinalizar ? modalFinalizar.querySelector('.modal-body') : null;
       const formPedido = getById('formularioPedido');
-      let alturaBasePantalla = Math.max(
-        window.innerHeight,
-        window.visualViewport ? window.visualViewport.height : 0
-      );
 
       const esCampoTextoMovil = (el) => {
         if (!el || window.innerWidth >= 992) return false;
@@ -124,23 +120,17 @@
         formPedido.addEventListener('focusin', habilitarEdicion, true);
       }
 
-      const aplicarEstadoVisual = () => {
+      const sincronizarVisibilidadBarra = () => {
         const esMovil = window.innerWidth < 992;
         if (!esMovil) tecladoMovilAbierto = false;
 
         const campoActivo = esCampoTextoMovil(document.activeElement);
         if (modalFinalizar) {
-          const colapsarPedido = tecladoMovilAbierto && esMovil && campoActivo;
-          if (colapsarPedido) {
-            const altoVisible = window.visualViewport
-              ? window.visualViewport.height
-              : Math.round(alturaBasePantalla * 0.56);
-            modalFinalizar.style.setProperty('--vv-height', `${Math.round(altoVisible)}px`);
-          } else {
-            modalFinalizar.style.removeProperty('--vv-height');
+          const abrirColapso = tecladoMovilAbierto && esMovil && campoActivo;
+          modalFinalizar.classList.toggle('is-keyboard-open', Boolean(abrirColapso));
+          if (!abrirColapso && modalBody) {
+            modalBody.scrollTop = 0;
           }
-          modalFinalizar.classList.toggle('is-keyboard-open', Boolean(colapsarPedido));
-          if (modalBody) modalBody.scrollTop = 0;
         }
 
         if (barraCheckout) {
@@ -153,72 +143,41 @@
         }
       };
 
-      const evaluarTecladoPorViewport = () => {
-        if (window.innerWidth >= 992) {
-          tecladoMovilAbierto = false;
-          aplicarEstadoVisual();
-          return;
-        }
-        const alturaActual = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        if (alturaActual > alturaBasePantalla) {
-          alturaBasePantalla = alturaActual;
-        }
-        const tecladoVisible = (alturaBasePantalla - alturaActual) > 120;
-        if (!tecladoVisible) {
-          tecladoMovilAbierto = false;
-          if (esCampoTextoMovil(document.activeElement) &&
-              modalFinalizar && modalFinalizar.contains(document.activeElement)) {
-            document.activeElement.blur();
-          }
-        } else if (esCampoTextoMovil(document.activeElement)) {
-          tecladoMovilAbierto = true;
-        }
-        aplicarEstadoVisual();
-      };
-
-      window.actualizarPosicionBarraMovil = aplicarEstadoVisual;
-
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', evaluarTecladoPorViewport);
-      }
-      window.addEventListener('resize', evaluarTecladoPorViewport);
+      window.actualizarPosicionBarraMovil = sincronizarVisibilidadBarra;
 
       document.addEventListener('focusin', (e) => {
         if (!esCampoTextoMovil(e.target)) return;
         tecladoMovilAbierto = true;
-        aplicarEstadoVisual();
-        setTimeout(evaluarTecladoPorViewport, 120);
+        sincronizarVisibilidadBarra();
       });
 
       document.addEventListener('focusout', (e) => {
         if (e.target && formPedido && formPedido.contains(e.target) && e.target.tagName === 'INPUT') {
           e.target.setAttribute('readonly', 'readonly');
         }
-        tecladoMovilAbierto = false;
-        aplicarEstadoVisual();
         setTimeout(() => {
-          if (!esCampoTextoMovil(document.activeElement)) {
-            tecladoMovilAbierto = false;
-          }
-          evaluarTecladoPorViewport();
-        }, 80);
+          tecladoMovilAbierto = esCampoTextoMovil(document.activeElement);
+          sincronizarVisibilidadBarra();
+        }, 120);
+      });
+
+      window.addEventListener('resize', () => {
+        if (!esCampoTextoMovil(document.activeElement)) {
+          tecladoMovilAbierto = false;
+        }
+        sincronizarVisibilidadBarra();
       });
 
       if (modalFinalizar) {
         modalFinalizar.addEventListener('shown.bs.modal', () => {
-          alturaBasePantalla = Math.max(
-            alturaBasePantalla,
-            window.innerHeight,
-            window.visualViewport ? window.visualViewport.height : 0
-          );
           tecladoMovilAbierto = false;
           if (modalBody) modalBody.scrollTop = 0;
-          aplicarEstadoVisual();
+          sincronizarVisibilidadBarra();
         });
         modalFinalizar.addEventListener('hidden.bs.modal', () => {
           tecladoMovilAbierto = false;
           if (modalBody) modalBody.scrollTop = 0;
-          aplicarEstadoVisual();
+          sincronizarVisibilidadBarra();
         });
       }
     }
