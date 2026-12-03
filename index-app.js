@@ -1,4 +1,4 @@
-    const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
+const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh4408zZRaxd89p-rWIjXvBWc5_wH3_ofX0fz4NJUqpHrvFLaIWoLkkoAv/exec";
     const CACHE_CATALOGO_LOCAL_KEY = 'limza-catalogo-supabase-v1';
     const CACHE_CARRITO_LOCAL_KEY = 'limza-pedido-carrito-v1';
     const TIMEOUT_CATALOGO_MS = 10000;
@@ -99,10 +99,6 @@
       const modalFinalizar = getById('modalFinalizar');
       const modalDialog = modalFinalizar ? modalFinalizar.querySelector('.order-modal-dialog') : null;
       const formPedido = getById('formularioPedido');
-      let alturaBasePantalla = Math.max(
-        window.innerHeight,
-        window.visualViewport ? window.visualViewport.height : 0
-      );
 
       const esCampoTextoMovil = (el) => {
         if (!el || window.innerWidth >= 992) return false;
@@ -113,7 +109,6 @@
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
       };
 
-      // Desbloquear readonly solo al tocar/enfocar para impedir barra de autocompletado personal en Android/Samsung
       if (formPedido) {
         const habilitarEdicion = (e) => {
           const input = e.target.closest('input');
@@ -139,47 +134,18 @@
         }
 
         if (modalDialog) {
-          const vv = window.visualViewport;
-          if (vv && tecladoMovilAbierto && esMovil) {
-            const margen = window.innerWidth < 576 ? 8 : 16;
-            const altoDisponible = Math.max(320, Math.round(vv.height - margen));
-            modalDialog.style.height = `${altoDisponible}px`;
-            modalDialog.style.minHeight = `${altoDisponible}px`;
-            modalDialog.style.maxHeight = `${altoDisponible}px`;
-          } else {
-            modalDialog.style.height = '';
-            modalDialog.style.minHeight = '';
-            modalDialog.style.maxHeight = '';
-          }
+          modalDialog.style.height = '';
+          modalDialog.style.minHeight = '';
+          modalDialog.style.maxHeight = '';
         }
-      };
-
-      const evaluarViewport = () => {
-        if (window.innerWidth >= 992) {
-          tecladoMovilAbierto = false;
-          sincronizarVisibilidadBarra();
-          return;
-        }
-        const alturaActual = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        if (alturaActual > alturaBasePantalla) {
-          alturaBasePantalla = alturaActual;
-        }
-        tecladoMovilAbierto = (alturaBasePantalla - alturaActual) > 120;
-        sincronizarVisibilidadBarra();
       };
 
       window.actualizarPosicionBarraMovil = sincronizarVisibilidadBarra;
-
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', evaluarViewport);
-      }
-      window.addEventListener('resize', evaluarViewport);
 
       document.addEventListener('focusin', (e) => {
         if (!esCampoTextoMovil(e.target)) return;
         tecladoMovilAbierto = true;
         sincronizarVisibilidadBarra();
-        setTimeout(evaluarViewport, 140);
       });
 
       document.addEventListener('focusout', (e) => {
@@ -188,17 +154,19 @@
         }
         setTimeout(() => {
           tecladoMovilAbierto = esCampoTextoMovil(document.activeElement);
-          evaluarViewport();
+          sincronizarVisibilidadBarra();
         }, 120);
+      });
+
+      window.addEventListener('resize', () => {
+        if (!esCampoTextoMovil(document.activeElement)) {
+          tecladoMovilAbierto = false;
+        }
+        sincronizarVisibilidadBarra();
       });
 
       if (modalFinalizar) {
         modalFinalizar.addEventListener('shown.bs.modal', () => {
-          alturaBasePantalla = Math.max(
-            alturaBasePantalla,
-            window.innerHeight,
-            window.visualViewport ? window.visualViewport.height : 0
-          );
           tecladoMovilAbierto = false;
           sincronizarVisibilidadBarra();
         });
@@ -387,7 +355,6 @@
       document.getElementById('cargando').setAttribute('aria-busy', 'false');
       filtrarCatalogo();
     }
-    // --- SISTEMA DE ALERTA PERSONALIZADO ---
     function mostrarAlertaPersonalizada(titulo, mensaje, tipo) {
       const icono = document.getElementById('alertaIcono');
       if (tipo === 'exito') {
