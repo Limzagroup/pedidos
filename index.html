@@ -51,6 +51,8 @@
       background-color: var(--navbar-bg) !important;
       border-bottom: 2px solid var(--brand-orange) !important;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
       z-index: 1050;
     }
     .navbar-brand { font-weight: 700; letter-spacing: -0.5px; }
@@ -126,7 +128,7 @@
     /* Barra de búsqueda flotante estilo píldora M3 */
     .search-container {
       position: sticky;
-      top: 85px;
+      top: 62px;
       z-index: 1030;
       background-color: transparent;
       padding-top: 14px;
@@ -480,7 +482,7 @@
     /* Toast flotante dinámico Material Design 3 */
     .toast-aviso {
       position: fixed;
-      top: 90px;
+      top: 72px;
       left: 0;
       right: 0;
       margin-inline: auto;
@@ -697,11 +699,11 @@
       }
       .desktop-order-panel {
         position: sticky;
-        top: 108px;
+        top: 84px;
         display: flex;
         flex-direction: column;
         gap: 12px;
-        height: calc(100dvh - 192px);
+        height: calc(100dvh - 168px);
         min-height: 280px;
         max-height: none;
         padding: 18px;
@@ -949,7 +951,8 @@
     .order-modal-dialog {
       width: calc(100vw - 1rem);
       max-width: 620px;
-      height: calc(100% - 1rem);
+      height: calc(100vh - 1rem);
+      height: calc(100dvh - 1rem);
       min-height: 0;
       margin: 0.5rem auto;
     }
@@ -1091,9 +1094,10 @@
       .order-modal-dialog {
         width: calc(100vw - 0.5rem);
         max-width: none;
-        height: calc(100% - 0.5rem);
+        height: calc(100vh - 0.5rem);
+        height: calc(100dvh - 0.5rem);
         min-height: 0;
-        max-height: calc(100% - 0.5rem);
+        max-height: calc(100dvh - 0.5rem);
         margin: 0.25rem auto !important;
       }
       #modalFinalizar .modal-content {
@@ -1237,9 +1241,9 @@
     </div>
   </div>
   <nav class="navbar navbar-dark sticky-top" aria-label="Navegación principal" style="background-color: var(--navbar-bg); z-index: 1050; border-bottom: 2px solid var(--brand-orange);">
-    <div class="container py-2 d-flex justify-content-between align-items-center">
+    <div class="container py-0 d-flex justify-content-between align-items-center">
       <!-- LOGOTIPO CORPORATIVO -->
-      <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="220" height="55" fetchpriority="high" style="max-height: 55px; width: auto; object-fit: contain;">
+      <img src="https://limzagroup.github.io/pedidos/LIMZAGROUP_LOGO.webp" alt="LIMZA GROUP" width="168" height="42" fetchpriority="high" style="max-height: 42px; width: auto; object-fit: contain;">
       <div class="navbar-actions">
         <button id="btnAbrirMenu" class="menu-toggle" type="button" aria-expanded="false" aria-label="Abrir menú" title="Abrir menú" aria-controls="menuPrincipal">
           <span class="menu-toggle-icon" aria-hidden="true"></span>
@@ -1341,39 +1345,39 @@
               <span class="order-total-value" id="modalTotal">$0.00</span>
             </div>
           </section>
-          <form id="formularioPedido" class="order-customer-details" autocomplete="off" novalidate>
+          <div id="formularioPedido" class="order-customer-details" role="group" aria-label="Datos del pedido">
             <div class="order-field mb-2">
               <label for="clienteNombre" class="form-label order-field-label fw-semibold">Cliente</label>
-              <input type="text" id="clienteNombre" name="limza_cliente_ref" class="form-control px-3" maxlength="60" placeholder="Persona o Razón Social" autocomplete="one-time-code" autocorrect="off" spellcheck="false" aria-describedby="clienteAyuda" aria-required="true" required>
+              <input type="text" id="clienteNombre" class="form-control px-3" maxlength="60" placeholder="Persona o Razón Social" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="clienteAyuda" aria-required="true" required>
               <div id="clienteAyuda" class="val-feedback val-feedback-invalid px-2"></div>
             </div>
             <div class="order-zone-vendedor-row mb-2">
               <div class="order-field order-zone-field">
                 <label for="zonaPedido" class="form-label order-field-label fw-semibold">Zona <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="zonaPedido" name="limza_zona_ref" class="form-control px-3" maxlength="40" placeholder="Valencia" autocomplete="one-time-code" autocorrect="off" spellcheck="false" aria-describedby="zonaAyuda">
+                <input type="text" id="zonaPedido" class="form-control px-3" maxlength="40" placeholder="Valencia" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="zonaAyuda">
                 <div id="zonaAyuda" class="val-feedback val-feedback-invalid px-2"></div>
               </div>
               <div class="order-field order-vendedor-field">
                 <label for="vendedorNombre" class="form-label order-field-label fw-semibold">Vendedor</label>
-                <input type="text" id="vendedorNombre" name="limza_vendedor_ref" class="form-control px-3" maxlength="40" placeholder="Nombre y apellido" autocomplete="one-time-code" autocorrect="off" spellcheck="false" aria-describedby="vendedorAyuda" aria-required="true" required>
+                <input type="text" id="vendedorNombre" class="form-control px-3" maxlength="40" placeholder="Nombre y apellido" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="vendedorAyuda" aria-required="true" required>
                 <div id="vendedorAyuda" class="val-feedback val-feedback-invalid px-2"></div>
               </div>
             </div>
             <div class="order-rif-comment-row mb-2">
               <div class="order-field order-rif-field">
                 <label for="clienteRif" class="form-label order-field-label fw-semibold">RIF cliente</label>
-                <input type="text" id="clienteRif" name="limza_rif_ref" class="form-control px-3" maxlength="11" placeholder="J-123456789" autocomplete="one-time-code" autocorrect="off" spellcheck="false" aria-describedby="rifAyuda">
+                <input type="text" id="clienteRif" class="form-control px-3" maxlength="11" placeholder="J-123456789" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="rifAyuda">
                 <div id="rifAyuda" class="val-feedback val-feedback-invalid px-2">Formato inválido. Usa V-, E-, J-, G-, P- o C- seguido de 6 a 9 dígitos.</div>
               </div>
               <div class="order-field order-comment-field">
                 <label for="comentarioPedido" class="form-label order-field-label fw-semibold">Comentarios <span class="order-field-optional">(Opcional)</span></label>
-                <input type="text" id="comentarioPedido" name="limza_nota_ref" class="form-control px-3" maxlength="100" placeholder="Nota del pedido..." autocomplete="one-time-code" autocorrect="off" aria-describedby="comentarioAyuda">
+                <input type="text" id="comentarioPedido" class="form-control px-3" maxlength="100" placeholder="Nota del pedido..." autocomplete="off" autocorrect="off" data-form-type="other" data-lpignore="true">
               </div>
             </div>
-          </form>
+          </div>
         </div>
         <div class="modal-footer">
-          <button type="submit" id="btnEnviar" form="formularioPedido" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" disabled>
+          <button type="button" id="btnEnviar" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" disabled>
             <i class="bi bi-send-check" aria-hidden="true"></i><span>Enviar Pedido</span>
           </button>
         </div>
@@ -1412,7 +1416,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./index-app.js?v=9"></script>
+  <script src="./index-app.js?v=11"></script>
   <script>
     (() => {
       const modalEl = document.getElementById('modalFinalizar');

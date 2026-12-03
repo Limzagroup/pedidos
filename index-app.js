@@ -69,7 +69,13 @@
         validarCampoZona();
       });
       getById('clienteRif').addEventListener('input', () => validarCampoRif());
-      getById('formularioPedido').addEventListener('submit', enviarPedido);
+      getById('btnEnviar').addEventListener('click', enviarPedido);
+      getById('formularioPedido').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          enviarPedido(e);
+        }
+      });
       let lastScrollTop = 0;
       const searchWrapper = getById('searchWrapper');
       if (searchWrapper) {
@@ -1047,7 +1053,10 @@
           carrito = {};
           secuenciaCarrito = 0;
           itemEditando = null;
-          document.getElementById('formularioPedido').reset();
+          ['clienteNombre', 'zonaPedido', 'vendedorNombre', 'clienteRif', 'comentarioPedido'].forEach((id) => {
+            const campo = getById(id);
+            if (campo) campo.value = '';
+          });
           document.querySelectorAll('.is-valid, .is-invalid').forEach(el => {
             el.classList.remove('is-valid', 'is-invalid');
             el.setAttribute('aria-invalid', 'false');
