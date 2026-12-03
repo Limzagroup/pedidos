@@ -984,59 +984,94 @@
       scrollbar-gutter: stable;
     }
     @media (max-width: 991.98px) {
+      #modalFinalizar.is-keyboard-open .order-modal-dialog {
+        height: calc(var(--vv-height, 56dvh) - 0.5rem);
+        max-height: calc(var(--vv-height, 56dvh) - 0.5rem);
+        margin-top: 0.25rem !important;
+        margin-bottom: auto !important;
+      }
+      #modalFinalizar.is-keyboard-open .modal-header {
+        padding: 0.55rem 0.9rem 0.2rem;
+      }
       #modalFinalizar.is-keyboard-open .modal-body {
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: calc(var(--teclado-alto, 260px) + 20px);
+        overflow: hidden;
+        padding: 0.35rem 0.9rem 0.45rem;
       }
       #modalFinalizar.is-keyboard-open .order-summary {
-        flex: 0 0 auto;
+        flex: 1 1 0%;
         min-height: 0;
-        padding-top: 6px;
-        padding-bottom: 8px;
-        margin-bottom: 12px !important;
+        padding: 4px 10px 6px;
+        margin-bottom: 8px !important;
       }
       #modalFinalizar.is-keyboard-open .order-summary-list {
-        flex: 0 0 auto;
-        height: auto;
-        max-height: 136px;
-        overflow-y: auto;
+        flex: 1 1 0%;
+        min-height: 0;
+        height: 0;
+        max-height: none;
       }
       #modalFinalizar.is-keyboard-open .order-summary-row {
-        padding: 5px 0;
-        gap: 3px 8px;
+        padding: 4px 0;
+        gap: 2px 8px;
+      }
+      #modalFinalizar.is-keyboard-open .order-summary-name {
+        font-size: 0.85rem;
+        line-height: 1.15;
       }
       #modalFinalizar.is-keyboard-open .order-summary-meta {
-        margin-top: 1px;
-        font-size: 0.72rem;
+        margin-top: 0;
+        font-size: 0.68rem;
+        line-height: 1.2;
       }
       #modalFinalizar.is-keyboard-open .order-qty-control {
-        min-height: 30px;
+        min-height: 26px;
         padding: 1px 4px;
         gap: 6px;
       }
       #modalFinalizar.is-keyboard-open .order-qty-button {
-        width: 26px;
-        height: 26px;
-        min-height: 26px;
+        width: 24px;
+        height: 24px;
+        min-height: 24px;
+      }
+      #modalFinalizar.is-keyboard-open .btn.btn-delete-icon,
+      #modalFinalizar.is-keyboard-open .btn-delete-icon {
+        width: 28px;
+        min-width: 28px;
+        height: 28px;
+        min-height: 28px;
+        flex: 0 0 28px;
       }
       #modalFinalizar.is-keyboard-open .order-total {
-        padding-top: 6px;
-        margin-top: 4px;
+        padding-top: 4px;
+        margin-top: 3px;
+      }
+      #modalFinalizar.is-keyboard-open .order-total-label {
+        font-size: 0.85rem;
       }
       #modalFinalizar.is-keyboard-open .order-total-value {
-        font-size: 1.3rem;
+        font-size: 1.15rem;
       }
       #modalFinalizar.is-keyboard-open .order-customer-details {
-        gap: 13px;
+        flex: 0 0 auto;
+        gap: 8px;
       }
+      #modalFinalizar.is-keyboard-open .order-field-label {
+        font-size: 0.74rem;
+      }
+      #modalFinalizar.is-keyboard-open .order-field .form-control,
       #modalFinalizar.is-keyboard-open .order-zone-vendedor-row .form-control,
-      #modalFinalizar.is-keyboard-open .order-rif-comment-row .form-control,
-      #modalFinalizar.is-keyboard-open .order-field .form-control {
-        min-height: 42px;
-        padding-top: 0.45rem;
-        padding-bottom: 0.45rem;
+      #modalFinalizar.is-keyboard-open .order-rif-comment-row .form-control {
+        min-height: 36px;
+        height: 36px;
+        padding: 0.25rem 0.75rem;
+        font-size: 15px;
+      }
+      #modalFinalizar.is-keyboard-open .val-feedback {
+        margin-top: 2px;
+        margin-bottom: -4px;
+        font-size: 0.68rem;
+      }
+      #modalFinalizar.is-keyboard-open .modal-footer {
+        display: none;
       }
     }
     #modalFinalizar .modal-footer {
