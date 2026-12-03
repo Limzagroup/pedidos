@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Portal de Pedidos de LIMZA GROUP</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
   <meta name="description" content="Consulta el catálogo de LIMZA GROUP y prepara tu pedido en línea.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
@@ -993,7 +993,8 @@
         max-height: 136px;
       }
       #modalFinalizar.is-keyboard-open .modal-body {
-        padding-bottom: 24vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
       }
     }
     #modalFinalizar .modal-footer {
