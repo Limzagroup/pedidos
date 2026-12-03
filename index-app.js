@@ -97,8 +97,6 @@
     function instalarAjusteTecladoMovil() {
       const barraCheckout = getById('barraCheckout');
       const modalFinalizar = getById('modalFinalizar');
-      const modalDialog = modalFinalizar ? modalFinalizar.querySelector('.order-modal-dialog') : null;
-      const modalBody = modalFinalizar ? modalFinalizar.querySelector('.modal-body') : null;
       const formPedido = getById('formularioPedido');
 
       const esCampoTextoMovil = (el) => {
@@ -108,19 +106,6 @@
         if (tag !== 'INPUT') return false;
         const tipo = (el.type || 'text').toLowerCase();
         return !['button', 'submit', 'checkbox', 'radio', 'file', 'hidden'].includes(tipo);
-      };
-
-      const ajustarScrollCampoVisible = (elemento) => {
-        if (!modalBody || !elemento || window.innerWidth >= 992) return;
-        const campo = elemento.closest('.order-field') || elemento;
-        const bodyRect = modalBody.getBoundingClientRect();
-        const campoRect = campo.getBoundingClientRect();
-        const zonaVisibleInferior = bodyRect.top + Math.round(window.innerHeight * 0.44);
-        if (campoRect.bottom > zonaVisibleInferior) {
-          modalBody.scrollTop += campoRect.bottom - zonaVisibleInferior;
-        } else if (campoRect.top < bodyRect.top + 8) {
-          modalBody.scrollTop += campoRect.top - bodyRect.top - 8;
-        }
       };
 
       if (formPedido) {
@@ -138,14 +123,6 @@
         const esMovil = window.innerWidth < 992;
         if (!esMovil) tecladoMovilAbierto = false;
 
-        if (modalFinalizar) {
-          const enCampo = tecladoMovilAbierto && esMovil && formPedido && formPedido.contains(document.activeElement);
-          modalFinalizar.classList.toggle('is-keyboard-open', Boolean(enCampo));
-          if (!enCampo && modalBody) {
-            modalBody.scrollTop = 0;
-          }
-        }
-
         if (barraCheckout) {
           barraCheckout.style.top = '';
           barraCheckout.style.bottom = '';
@@ -153,12 +130,6 @@
           const ocultar = !tieneItems || (tecladoMovilAbierto && esMovil);
           barraCheckout.classList.toggle('d-none', ocultar);
           barraCheckout.setAttribute('aria-hidden', String(ocultar));
-        }
-
-        if (modalDialog) {
-          modalDialog.style.height = '';
-          modalDialog.style.minHeight = '';
-          modalDialog.style.maxHeight = '';
         }
       };
 
@@ -168,10 +139,6 @@
         if (!esCampoTextoMovil(e.target)) return;
         tecladoMovilAbierto = true;
         sincronizarVisibilidadBarra();
-        if (formPedido && modalBody && formPedido.contains(e.target)) {
-          requestAnimationFrame(() => ajustarScrollCampoVisible(e.target));
-          setTimeout(() => ajustarScrollCampoVisible(e.target), 150);
-        }
       });
 
       document.addEventListener('focusout', (e) => {
@@ -194,12 +161,10 @@
       if (modalFinalizar) {
         modalFinalizar.addEventListener('shown.bs.modal', () => {
           tecladoMovilAbierto = false;
-          if (modalBody) modalBody.scrollTop = 0;
           sincronizarVisibilidadBarra();
         });
         modalFinalizar.addEventListener('hidden.bs.modal', () => {
           tecladoMovilAbierto = false;
-          if (modalBody) modalBody.scrollTop = 0;
           sincronizarVisibilidadBarra();
         });
       }
@@ -383,7 +348,6 @@
       document.getElementById('cargando').setAttribute('aria-busy', 'false');
       filtrarCatalogo();
     }
-    // --- SISTEMA DE ALERTA PERSONALIZADO ---
     function mostrarAlertaPersonalizada(titulo, mensaje, tipo) {
       const icono = document.getElementById('alertaIcono');
       if (tipo === 'exito') {
