@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Portal de Pedidos de LIMZA GROUP</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
   <meta name="description" content="Consulta el catálogo de LIMZA GROUP y prepara tu pedido en línea.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
@@ -1231,16 +1231,20 @@
         min-height: 0 !important;
         margin: 4px auto !important;
       }
+      #modalFinalizar.is-keyboard-open.is-overlay-fallback .order-modal-dialog {
+        height: 52dvh !important;
+        max-height: 52dvh !important;
+      }
       #modalFinalizar.is-keyboard-open .modal-header {
-        padding: 0.6rem 1rem 0.25rem !important;
+        padding: 0.55rem 1rem 0.2rem !important;
       }
       #modalFinalizar.is-keyboard-open .modal-body {
-        padding: 0.5rem 1rem 0.85rem !important;
+        padding: 0.45rem 1rem 0.85rem !important;
       }
       #modalFinalizar.is-keyboard-open .order-summary {
         flex: 0 0 auto !important;
-        padding: 6px 14px !important;
-        margin-bottom: 14px !important;
+        padding: 5px 14px !important;
+        margin-bottom: 12px !important;
         border-radius: 14px !important;
       }
       #modalFinalizar.is-keyboard-open .order-summary-list {
@@ -1252,15 +1256,15 @@
         border-top: 0 !important;
       }
       #modalFinalizar.is-keyboard-open .order-total-value {
-        font-size: 1.25rem !important;
+        font-size: 1.2rem !important;
       }
       #modalFinalizar.is-keyboard-open .modal-footer {
-        padding: 0.35rem 1rem 0.6rem !important;
+        padding: 0.3rem 1rem 0.55rem !important;
       }
       #modalFinalizar.is-keyboard-open #btnEnviar {
         min-height: 40px !important;
-        padding-top: 0.4rem !important;
-        padding-bottom: 0.4rem !important;
+        padding-top: 0.38rem !important;
+        padding-bottom: 0.38rem !important;
       }
     }
   </style>
@@ -1450,7 +1454,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./index-app.js?v=7"></script>
+  <script src="./index-app.js?v=8"></script>
   <script>
     (() => {
       const modalEl = document.getElementById('modalFinalizar');
