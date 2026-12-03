@@ -984,16 +984,59 @@
       scrollbar-gutter: stable;
     }
     @media (max-width: 991.98px) {
+      #modalFinalizar.is-keyboard-open .modal-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: calc(var(--teclado-alto, 260px) + 20px);
+      }
       #modalFinalizar.is-keyboard-open .order-summary {
         flex: 0 0 auto;
+        min-height: 0;
+        padding-top: 6px;
+        padding-bottom: 8px;
+        margin-bottom: 12px !important;
       }
       #modalFinalizar.is-keyboard-open .order-summary-list {
         flex: 0 0 auto;
         height: auto;
         max-height: 136px;
+        overflow-y: auto;
       }
-      #modalFinalizar.is-keyboard-open .modal-body {
-        padding-bottom: 24vh;
+      #modalFinalizar.is-keyboard-open .order-summary-row {
+        padding: 5px 0;
+        gap: 3px 8px;
+      }
+      #modalFinalizar.is-keyboard-open .order-summary-meta {
+        margin-top: 1px;
+        font-size: 0.72rem;
+      }
+      #modalFinalizar.is-keyboard-open .order-qty-control {
+        min-height: 30px;
+        padding: 1px 4px;
+        gap: 6px;
+      }
+      #modalFinalizar.is-keyboard-open .order-qty-button {
+        width: 26px;
+        height: 26px;
+        min-height: 26px;
+      }
+      #modalFinalizar.is-keyboard-open .order-total {
+        padding-top: 6px;
+        margin-top: 4px;
+      }
+      #modalFinalizar.is-keyboard-open .order-total-value {
+        font-size: 1.3rem;
+      }
+      #modalFinalizar.is-keyboard-open .order-customer-details {
+        gap: 13px;
+      }
+      #modalFinalizar.is-keyboard-open .order-zone-vendedor-row .form-control,
+      #modalFinalizar.is-keyboard-open .order-rif-comment-row .form-control,
+      #modalFinalizar.is-keyboard-open .order-field .form-control {
+        min-height: 42px;
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
       }
     }
     #modalFinalizar .modal-footer {
