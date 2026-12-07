@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Catálogo Digital | LIMZA GROUP</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
   <meta name="description" content="Explora el catálogo digital de productos de LIMZA GROUP.">
   <link rel="icon" type="image/x-icon" href="https://limzagroup.github.io/pedidos/favicon.ico">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -218,7 +218,10 @@
       font-weight: 600;
       letter-spacing: 0.02em;
       white-space: nowrap;
+      text-align: right;
+      margin-bottom: 4px;
     }
+    .product-code:empty { display: none; margin: 0; }
     .product-name {
       min-height: 2.7rem;
       overflow-wrap: anywhere;
@@ -396,7 +399,14 @@
         margin-bottom: 8px;
         border-radius: 11px;
       }
-      .product-brand { max-width: none; padding: 0; font-size: 0.74rem; }
+      .product-brand {
+        max-width: none;
+        flex: 0 0 auto;
+        padding: 0;
+        font-size: 0.74rem;
+        white-space: nowrap;
+        overflow-wrap: normal;
+      }
       .product-name {
         min-height: 2.45rem;
         margin-bottom: 0.5rem !important;
@@ -410,10 +420,19 @@
       .paint-swatch { flex-basis: 27px; width: 27px; height: 27px; }
       .paint-presentations { gap: 5px; margin-bottom: 9px; }
       .paint-presentation { min-height: 33px; padding: 4px 6px; font-size: 0.76rem; }
-      .product-card-footer { flex-wrap: nowrap; align-items: flex-end; gap: 6px; }
-      .product-price-details { flex-shrink: 0; }
+      .product-card-footer { flex-wrap: nowrap; align-items: flex-end; gap: 3px; }
+      .product-price-details { flex-shrink: 1; min-width: 0; }
       .product-price { font-size: calc(1.15rem + 2px); }
-      .product-code { font-size: 0.66rem; }
+      .product-code {
+        font-size: 0.66rem;
+      }
+    }
+    @media (max-width: 350px) {
+      .product-price { font-size: calc(0.9rem + 2px); }
+    }
+    @media (max-width: 315px) {
+      .catalog-grid > .col-6 { flex: 0 0 100%; width: 100%; }
+      .product-price { font-size: calc(1.15rem + 2px); }
     }
     .catalog-status {
       color: var(--text-muted);
@@ -689,10 +708,11 @@
       precio.textContent = `$${Number(producto.precio).toFixed(2)}`;
       const detallePrecio = document.createElement('div');
       detallePrecio.className = 'product-price-details';
-      detallePrecio.append(codigo, precio);
+      detallePrecio.appendChild(precio);
       pie.append(crearMarca(producto.categoria || 'General'), detallePrecio);
       tarjeta.append(nombre);
       if (producto.empaque) tarjeta.appendChild(empaque);
+      tarjeta.appendChild(codigo);
       tarjeta.appendChild(pie);
       columna.appendChild(tarjeta);
       return columna;
@@ -772,12 +792,12 @@
       precio.className = 'product-price';
       const detallePrecio = document.createElement('div');
       detallePrecio.className = 'product-price-details';
-      detallePrecio.append(codigo, precio);
+      detallePrecio.appendChild(precio);
       const pie = document.createElement('div');
       pie.className = 'product-card-footer';
       pie.append(crearMarca(grupo.marca), detallePrecio);
       if (colores.length) tarjeta.append(colorLabel, menuColores);
-      tarjeta.append(presentaciones, pie);
+      tarjeta.append(presentaciones, codigo, pie);
 
       function actualizarPintura() {
         const variantes = colorSeleccionado.productos;
