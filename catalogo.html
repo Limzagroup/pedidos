@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Catálogo Digital | LIMZA GROUP</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="description" content="Explora el catálogo digital de productos de LIMZA GROUP.">
   <link rel="icon" type="image/x-icon" href="https://limzagroup.github.io/pedidos/favicon.ico">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -73,11 +73,10 @@
       z-index: 1030;
       padding: 14px 0 10px;
       background: transparent;
-      transition: clip-path 0.18s ease-out;
-      clip-path: inset(0 0 0 0);
+      transition: transform 0.18s ease-out;
     }
     .search-container.hidden {
-      clip-path: inset(0 0 100% 0);
+      transform: translateY(calc(-100% - 62px));
       pointer-events: none;
     }
     .modern-search-wrapper {
@@ -522,7 +521,6 @@
         const desplazamiento = window.pageYOffset || document.documentElement.scrollTop;
         searchWrapper.classList.toggle(
           'hidden',
-          document.activeElement !== buscador &&
           desplazamiento > ultimoDesplazamiento &&
           desplazamiento > 10
         );
