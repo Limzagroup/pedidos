@@ -878,8 +878,8 @@
       indicador.textContent = cantidad === null
         ? 'Stock no sincronizado'
         : cantidad === 0
-          ? '0 unidades · Bajo pedido'
-          : `${cantidad} unidades disponibles`;
+          ? 'Stock: 0 - Bajo pedido'
+          : `Stock: ${cantidad}`;
     }
 
     function ordenarColoresCatalogo(colores, linea) {

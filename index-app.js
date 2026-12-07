@@ -457,8 +457,8 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         const stockTexto = stockActual === null
           ? 'Stock no sincronizado'
           : stockActual === 0
-            ? '0 disponibles · Bajo pedido'
-            : `${stockActual} disponibles`;
+            ? 'Stock: 0 - Bajo pedido'
+            : `Stock: ${stockActual}`;
         const stockClase = stockActual === null
           ? 'text-bg-secondary'
           : stockActual === 0
