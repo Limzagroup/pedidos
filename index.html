@@ -984,6 +984,21 @@
       scrollbar-gutter: stable;
     }
     @media (max-width: 991.98px) {
+      #modalFinalizar.is-keyboard-open {
+        height: var(--order-modal-viewport-height, 100dvh);
+      }
+      #modalFinalizar.is-keyboard-open .order-modal-dialog {
+        height: auto;
+        max-height: calc(100% - 0.5rem);
+      }
+      #modalFinalizar.is-keyboard-open .modal-content {
+        height: auto;
+        max-height: 100%;
+      }
+      #modalFinalizar.is-keyboard-open .modal-body {
+        flex: 0 1 auto;
+        overflow-y: auto;
+      }
       #modalFinalizar.is-keyboard-open .order-summary {
         flex: 0 0 auto;
       }
@@ -1147,9 +1162,6 @@
       #modalFinalizar .order-summary {
         padding: 8px 12px 10px;
         margin-bottom: 18px !important;
-      }
-      #modalFinalizar .order-summary-list {
-        max-height: none;
       }
       #modalFinalizar .order-summary-row {
         padding: 6px 0;

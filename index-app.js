@@ -147,6 +147,11 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         if (modalFinalizar) {
           const abrirColapso = tecladoMovilAbierto && esMovil && campoActivo;
           modalFinalizar.classList.toggle('is-keyboard-open', Boolean(abrirColapso));
+          if (abrirColapso) {
+            modalFinalizar.style.setProperty('--order-modal-viewport-height', `${alturaViewportActual}px`);
+          } else {
+            modalFinalizar.style.removeProperty('--order-modal-viewport-height');
+          }
           if (!abrirColapso && modalBody) {
             modalBody.scrollTop = 0;
           }
