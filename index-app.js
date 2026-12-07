@@ -1031,7 +1031,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
           const pedidoCreado = await window.LimzaDB.guardarPedido(payload);
           const { correlativo } = pedidoCreado;
 
-          let estadoCopiaVendedor = infoVendedor.correo ? 'fallo' : 'no_encontrado';
+          let estadoCopiaVendedor = 'fallo';
           const urlScriptCorreo = window.LIMZA_CONFIG && window.LIMZA_CONFIG.APPS_SCRIPT_CORREO_URL;
 
           if (urlScriptCorreo && !urlScriptCorreo.startsWith('PEGA_')) {
@@ -1044,7 +1044,6 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
                   correlativo,
                   fecha: new Date().toISOString(),
                   vendedor: payload.vendedor,
-                  correoVendedor: infoVendedor.correo || '',
                   cliente: payload.cliente,
                   zona: payload.zona || '',
                   rif: payload.rif,

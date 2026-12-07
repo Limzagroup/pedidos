@@ -16,16 +16,6 @@ window.LIMZA_CONFIG = {
     window.emailjs.init(cfg.EMAILJS_PUBLIC_KEY);
   }
 
-  function normalizarNombre(texto) {
-    return String(texto || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim()
-      .replace(/\s+/g, " ");
-  }
-
   function adaptarProducto(row, indice) {
     let nombre = String(row.producto || "").trim();
     let empaque = "";
@@ -71,23 +61,29 @@ window.LIMZA_CONFIG = {
       return adaptados.sort((a, b) => a._orden - b._orden);
     },
     async validarVendedor(nombreBuscado) {
-      const objetivo = normalizarNombre(nombreBuscado);
-      if (!objetivo) return { registrado: false, correo: "" };
-      const { data, error } = await db
-        .from("vendedores")
-        .select("vendedor, correo, estatus");
-      if (error) throw new Error("Error al consultar vendedores: " + error.message);
+      const url = cfg.APPS_SCRIPT_CORREO_URL;
+      if (!String(nombreBuscado || "").trim()) return { registrado: false };
+      if (!url || url.startsWith("PEGA_")) {
+        throw new Error("Error al consultar vendedores: no se pudo conectar con el servicio.");
+      }
 
-      const encontrado = (data || []).find(
-        (v) =>
-          normalizarNombre(v.vendedor) === objetivo &&
-          String(v.estatus || "ACTIVO").trim().toUpperCase() === "ACTIVO"
-      );
-
-      if (!encontrado) return { registrado: false, correo: "" };
-      const correo = String(encontrado.correo || "").trim().toLowerCase();
-      const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) ? correo : "";
-      return { registrado: true, correo: correoValido, nombreOficial: encontrado.vendedor };
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "validarVendedor",
+            vendedor: String(nombreBuscado)
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result || result.exito !== true || typeof result.registrado !== "boolean") {
+          throw new Error(result && result.mensaje ? result.mensaje : "respuesta inválida");
+        }
+        return { registrado: result.registrado };
+      } catch (error) {
+        throw new Error("Error al consultar vendedores: " + error.message);
+      }
     },
     async guardarPedido(payload) {
       const { data, error } = await db.rpc("crear_pedido_con_items", {
