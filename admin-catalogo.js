@@ -1,8 +1,11 @@
 (() => {
   const TABLE = 'catalogo';
   const STORAGE_BUCKET = 'catalogo-productos';
-  const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
-  const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const MAX_IMAGE_SIZE = 500 * 1024;
+  const MAX_SOURCE_IMAGE_SIZE = 25 * 1024 * 1024;
+  const MAX_IMAGE_DIMENSION = 1920;
+  const MIN_IMAGE_DIMENSION = 320;
+  const WEBP_QUALITY = 0.9;
   const db = window.LimzaDB && window.LimzaDB.client;
   const byId = id => document.getElementById(id);
   const state = {
@@ -11,7 +14,12 @@
     pendingImage: null,
     removeImage: false,
     previewUrl: '',
-    busy: false
+    busy: false,
+    imageProcessing: false,
+    rateBusy: false,
+    rateLoadVersion: 0,
+    historyLoadVersion: 0,
+    mode: 'add'
   };
 
   if (!db) {
@@ -21,10 +29,15 @@
 
   byId('loginForm').addEventListener('submit', signIn);
   byId('logoutButton').addEventListener('click', signOut);
-  byId('newProductButton').addEventListener('click', resetEditor);
+  byId('addProductsButton').addEventListener('click', () => switchMode('add'));
+  byId('editProductsButton').addEventListener('click', () => switchMode('edit'));
+  byId('rateSettingsButton').addEventListener('click', () => switchMode('rate'));
+  byId('newProductButton').addEventListener('click', () => switchMode('add'));
   byId('cancelEditButton').addEventListener('click', resetEditor);
   byId('deleteProductButton').addEventListener('click', deleteProduct);
   byId('productForm').addEventListener('submit', saveProduct);
+  byId('rateForm').addEventListener('submit', saveRate);
+  byId('refreshRateHistoryButton').addEventListener('click', loadRateHistory);
   byId('productSearch').addEventListener('input', renderProducts);
   byId('productImage').addEventListener('change', selectImage);
   byId('removeImageButton').addEventListener('click', removeSelectedImage);
@@ -158,6 +171,165 @@
     });
   }
 
+  function switchMode(mode) {
+    if (state.busy || state.rateBusy || mode === state.mode) return;
+    if (mode === 'add' && state.selected) resetEditor();
+    state.mode = mode;
+    updateModeView();
+    if (mode === 'rate') loadRate();
+  }
+
+  function updateModeView() {
+    const adding = state.mode === 'add';
+    const editing = state.mode === 'edit';
+    const managingRate = state.mode === 'rate';
+    const showEditor = adding || (editing && Boolean(state.selected));
+    byId('addProductsButton').setAttribute('aria-pressed', String(adding));
+    byId('editProductsButton').setAttribute('aria-pressed', String(editing));
+    byId('rateSettingsButton').setAttribute('aria-pressed', String(managingRate));
+    byId('inventorySection').hidden = !editing;
+    byId('adminLayout').hidden = managingRate;
+    byId('adminLayout').classList.toggle('add-mode', adding);
+    byId('editorContent').hidden = !showEditor;
+    byId('editorEmptyState').hidden = !(editing && !state.selected);
+    byId('rateSection').hidden = !managingRate;
+  }
+
+  async function loadRate() {
+    const requestVersion = ++state.rateLoadVersion;
+    loadRateHistory();
+    byId('rateCurrentValue').textContent = 'Consultando…';
+    byId('rateCurrentDate').textContent = '';
+    setRateStatus('Leyendo tasa desde Supabase…', false);
+    try {
+      const rate = await window.LimzaDB.obtenerTasaUsdt();
+      if (requestVersion !== state.rateLoadVersion) return;
+      byId('rateInput').value = String(rate.tasa);
+      renderRate(rate.tasa, rate.actualizadoAt);
+      setRateStatus('', false);
+    } catch (error) {
+      if (requestVersion !== state.rateLoadVersion) return;
+      byId('rateCurrentValue').textContent = 'No disponible';
+      setRateStatus('No se pudo leer la tasa: ' + error.message, true);
+    }
+  }
+
+  async function saveRate(event) {
+    event.preventDefault();
+    if (state.rateBusy) return;
+    const rate = Number(byId('rateInput').value);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      setRateStatus('Ingresa una tasa válida mayor que cero.', true);
+      return;
+    }
+    setRateBusy(true);
+    try {
+      const updated = await window.LimzaDB.actualizarTasaUsdt(rate);
+      byId('rateInput').value = String(updated.tasa);
+      renderRate(updated.tasa, updated.actualizadoAt);
+      setRateStatus('Tasa guardada en Supabase. Se aplicará en las páginas al consultarla de nuevo.', false);
+      await loadRateHistory();
+    } catch (error) {
+      setRateStatus('No se pudo guardar la tasa: ' + error.message, true);
+    } finally {
+      setRateBusy(false);
+    }
+  }
+
+  function renderRate(rate, updatedAt) {
+    const formattedRate = new Intl.NumberFormat('es-VE', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(rate);
+    byId('rateCurrentValue').textContent = `Bs. ${formattedRate}`;
+    if (updatedAt) {
+      const date = new Date(updatedAt);
+      byId('rateCurrentDate').textContent = Number.isNaN(date.getTime())
+        ? ''
+        : `Actualizada: ${new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium', timeStyle: 'short' }).format(date)}`;
+    } else {
+      byId('rateCurrentDate').textContent = '';
+    }
+  }
+
+  async function loadRateHistory() {
+    const requestVersion = ++state.historyLoadVersion;
+    const button = byId('refreshRateHistoryButton');
+    button.disabled = true;
+    setRateHistoryStatus('Cargando historial…', false);
+    try {
+      const history = await window.LimzaDB.obtenerHistorialTasaUsdt(25);
+      if (requestVersion !== state.historyLoadVersion) return;
+      renderRateHistory(history);
+      setRateHistoryStatus('', false);
+    } catch (error) {
+      if (requestVersion !== state.historyLoadVersion) return;
+      byId('rateHistoryList').replaceChildren();
+      setRateHistoryStatus('No se pudo cargar el historial: ' + error.message, true);
+    } finally {
+      if (requestVersion === state.historyLoadVersion) button.disabled = false;
+    }
+  }
+
+  function renderRateHistory(history) {
+    const list = byId('rateHistoryList');
+    list.replaceChildren();
+    if (!history.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted small mb-0';
+      empty.textContent = 'Sin cambios por ahora.';
+      list.appendChild(empty);
+      return;
+    }
+    history.forEach(entry => {
+      const item = document.createElement('article');
+      item.className = 'rate-history-item';
+      const values = document.createElement('span');
+      values.className = 'rate-history-values';
+      values.textContent = `Bs. ${formatHistoryRate(entry.valor_anterior)} → Bs. ${formatHistoryRate(entry.valor_nuevo)}`;
+      const meta = document.createElement('span');
+      meta.className = 'rate-history-meta';
+      const date = new Date(entry.cambiado_at);
+      const dateText = Number.isNaN(date.getTime())
+        ? 'Fecha no disponible'
+        : new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+      meta.textContent = `${dateText} · ${String(entry.cambiado_por_email || '').trim() || 'Cambio administrativo'}`;
+      item.append(values, meta);
+      list.appendChild(item);
+    });
+  }
+
+  function formatHistoryRate(value) {
+    const rate = Number(String(value).replace(',', '.'));
+    return Number.isFinite(rate)
+      ? new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate)
+      : String(value);
+  }
+
+  function setRateHistoryStatus(message, isError) {
+    const status = byId('rateHistoryStatus');
+    status.textContent = message;
+    status.className = `small mb-2 ${isError ? 'text-danger' : 'text-muted'}`;
+  }
+
+  function setRateBusy(busy) {
+    state.rateBusy = busy;
+    byId('rateInput').disabled = busy;
+    byId('saveRateButton').disabled = busy;
+    byId('addProductsButton').disabled = busy;
+    byId('editProductsButton').disabled = busy;
+    byId('rateSettingsButton').disabled = busy;
+    byId('saveRateButton').innerHTML = busy
+      ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando…'
+      : '<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar tasa';
+  }
+
+  function setRateStatus(message, isError) {
+    const status = byId('rateStatus');
+    status.textContent = message;
+    status.className = `small mb-3 ${isError ? 'text-danger' : 'text-muted'}`;
+  }
+
   function makePlaceholder() {
     const placeholder = document.createElement('span');
     placeholder.className = 'product-placeholder';
@@ -186,6 +358,7 @@
     byId('productImage').value = '';
     displayPreview(product.imagen || '');
     byId('removeImageButton').hidden = !product.imagen;
+    updateModeView();
     renderProducts();
   }
 
@@ -202,28 +375,135 @@
     byId('productImage').value = '';
     byId('removeImageButton').hidden = true;
     displayPreview('');
+    updateModeView();
     showAdminStatus('', false);
     renderProducts();
   }
 
-  function selectImage(event) {
+  async function selectImage(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      event.target.value = '';
-      showAdminStatus('Formato no permitido. Selecciona una foto JPG, PNG o WebP.', true);
+    event.target.value = '';
+    if (file.size > MAX_SOURCE_IMAGE_SIZE) {
+      showAdminStatus('La imagen original supera el límite de 25 MB.', true);
       return;
     }
-    if (file.size > MAX_IMAGE_SIZE) {
-      event.target.value = '';
-      showAdminStatus('La foto supera el límite de 8 MB.', true);
-      return;
-    }
-    state.pendingImage = file;
+
+    state.pendingImage = null;
     state.removeImage = false;
-    displayPreview(URL.createObjectURL(file));
-    byId('removeImageButton').hidden = false;
-    showAdminStatus('', false);
+    const existingImage = state.selected ? String(state.selected.imagen || '') : '';
+    displayPreview(existingImage);
+    byId('removeImageButton').hidden = !existingImage;
+    showAdminStatus('Optimizando imagen y convirtiéndola a WebP…', false);
+    setImageProcessing(true);
+    try {
+      const webpFile = await convertImageToWebp(file);
+      state.pendingImage = webpFile;
+      state.removeImage = false;
+      displayPreview(URL.createObjectURL(webpFile));
+      byId('removeImageButton').hidden = false;
+      showAdminStatus(`Imagen lista en WebP: ${formatFileSize(file.size)} → ${formatFileSize(webpFile.size)}.`, false);
+    } catch (error) {
+      event.target.value = '';
+      showAdminStatus(error.message || 'No se pudo optimizar la imagen.', true);
+    } finally {
+      setImageProcessing(false);
+    }
+  }
+
+  async function convertImageToWebp(file) {
+    const image = await decodeImage(file);
+    const width = image.width || image.naturalWidth;
+    const height = image.height || image.naturalHeight;
+    if (!width || !height) {
+      if (typeof image.close === 'function') image.close();
+      throw new Error('El archivo seleccionado no contiene una imagen válida.');
+    }
+
+    const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    let outputWidth = Math.max(1, Math.round(width * scale));
+    let outputHeight = Math.max(1, Math.round(height * scale));
+    try {
+      let blob = null;
+      while (true) {
+        canvas.width = outputWidth;
+        canvas.height = outputHeight;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('El navegador no pudo preparar la imagen para optimizarla.');
+        context.drawImage(image, 0, 0, outputWidth, outputHeight);
+        for (const quality of [WEBP_QUALITY, 0.8, 0.7, 0.6, 0.5, 0.4]) {
+          blob = await new Promise((resolve, reject) => {
+            try {
+              canvas.toBlob(resolve, 'image/webp', quality);
+            } catch (error) {
+              reject(error);
+            }
+          });
+          if (!blob || blob.type !== 'image/webp') {
+            throw new Error('Este navegador no puede convertir imágenes a WebP. Prueba con una versión actualizada.');
+          }
+          if (blob.size <= MAX_IMAGE_SIZE) break;
+        }
+        if (blob.size <= MAX_IMAGE_SIZE) break;
+        const largestSide = Math.max(outputWidth, outputHeight);
+        if (largestSide <= MIN_IMAGE_DIMENSION) {
+          throw new Error('No se pudo reducir la imagen a menos de 500 KB. Prueba con otra imagen.');
+        }
+        const reduction = Math.max(
+          MIN_IMAGE_DIMENSION / largestSide,
+          Math.min(0.85, Math.sqrt(MAX_IMAGE_SIZE / blob.size) * 0.9)
+        );
+        outputWidth = Math.max(1, Math.floor(outputWidth * reduction));
+        outputHeight = Math.max(1, Math.floor(outputHeight * reduction));
+      }
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'imagen';
+      return new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: Date.now() });
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+      if (typeof image.close === 'function') image.close();
+    }
+  }
+
+  async function decodeImage(file) {
+    let bitmapError = null;
+    if (typeof window.createImageBitmap === 'function') {
+      try {
+        return await window.createImageBitmap(file);
+      } catch (error) {
+        bitmapError = error;
+      }
+    }
+
+    try {
+      return await loadImageElement(file);
+    } catch (error) {
+      const detail = bitmapError && bitmapError.message ? ` (${bitmapError.message})` : '';
+      throw new Error(`El navegador no puede leer este formato de imagen. Prueba con JPG, PNG o WebP${detail}.`);
+    }
+  }
+
+  function loadImageElement(file) {
+    const url = URL.createObjectURL(file);
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(image);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('No se pudo decodificar la imagen seleccionada.'));
+      };
+      image.src = url;
+    });
+  }
+
+  function formatFileSize(bytes) {
+    return bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+      : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
   function removeSelectedImage() {
@@ -256,7 +536,7 @@
 
   async function saveProduct(event) {
     event.preventDefault();
-    if (state.busy) return;
+    if (state.busy || state.imageProcessing) return;
     const code = byId('productCode').value.trim();
     const name = byId('productName').value.trim();
     const price = Number(byId('productPrice').value);
@@ -274,11 +554,16 @@
       let imageUrl = state.removeImage ? '' : oldImage;
       oldImagePath = storagePathFromPublicUrl(oldImage);
       if (state.pendingImage) {
-        const extension = state.pendingImage.type === 'image/png' ? 'png' : state.pendingImage.type === 'image/webp' ? 'webp' : 'jpg';
-        uploadedPath = `products/${createId()}.${extension}`;
+        if (state.pendingImage.type !== 'image/webp') {
+          throw new Error('La foto no se convirtió correctamente a WebP. Selecciónala de nuevo.');
+        }
+        if (state.pendingImage.size > MAX_IMAGE_SIZE) {
+          throw new Error('La foto optimizada supera el límite máximo de 500 KB.');
+        }
+        uploadedPath = `products/${createId()}.webp`;
         const { error: uploadError } = await db.storage
           .from(STORAGE_BUCKET)
-          .upload(uploadedPath, state.pendingImage, { contentType: state.pendingImage.type, upsert: false });
+          .upload(uploadedPath, state.pendingImage, { contentType: 'image/webp', upsert: false });
         if (uploadError) throw new Error('No se pudo subir la foto: ' + uploadError.message);
         const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(uploadedPath);
         imageUrl = data.publicUrl;
@@ -368,20 +653,35 @@
 
   function setBusy(busy) {
     state.busy = busy;
-    byId('productSearch').disabled = busy;
+    updateBusyControls();
+  }
+
+  function setImageProcessing(processing) {
+    state.imageProcessing = processing;
+    updateBusyControls();
+  }
+
+  function updateBusyControls() {
+    const locked = state.busy || state.imageProcessing;
+    byId('addProductsButton').disabled = locked;
+    byId('editProductsButton').disabled = locked;
+    byId('rateSettingsButton').disabled = locked;
+    byId('productSearch').disabled = locked;
     byId('productList').querySelectorAll('button').forEach(button => {
-      button.disabled = busy;
+      button.disabled = locked;
     });
     byId('productForm').querySelectorAll('input, textarea, select').forEach(field => {
-      field.disabled = busy;
+      field.disabled = locked;
     });
-    byId('saveProductButton').disabled = busy;
-    byId('deleteProductButton').disabled = busy;
-    byId('newProductButton').disabled = busy;
-    byId('cancelEditButton').disabled = busy;
-    byId('saveProductButton').innerHTML = busy
+    byId('saveProductButton').disabled = locked;
+    byId('deleteProductButton').disabled = locked;
+    byId('newProductButton').disabled = locked;
+    byId('cancelEditButton').disabled = locked;
+    byId('saveProductButton').innerHTML = state.busy
       ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando…'
-      : '<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar artículo';
+      : state.imageProcessing
+        ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Optimizando foto…'
+        : '<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar artículo';
   }
 
   function setLoginStatus(message, isError) {

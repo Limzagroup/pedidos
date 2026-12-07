@@ -114,6 +114,36 @@ window.LIMZA_CONFIG = {
       const tasa = Number(String(data.valor).replace(",", "."));
       if (!Number.isFinite(tasa) || tasa <= 0) throw new Error("Tasa USDT inválida.");
       return { tasa, actualizadoAt: data.actualizado_at };
+    },
+    async actualizarTasaUsdt(valor) {
+      const tasa = Number(valor);
+      if (!Number.isFinite(tasa) || tasa <= 0) throw new Error("La tasa USDT/VES debe ser mayor que cero.");
+      const actualizadoAt = new Date().toISOString();
+      const { data, error } = await db
+        .from("configuracion")
+        .update({
+          valor: String(tasa),
+          actualizado_at: actualizadoAt
+        })
+        .eq("clave", "tasa_usdt")
+        .select("valor, actualizado_at")
+        .single();
+      if (error) throw new Error("No se pudo actualizar la tasa USDT/VES en Supabase: " + error.message);
+      const tasaGuardada = Number(String(data.valor).replace(",", "."));
+      if (!Number.isFinite(tasaGuardada) || tasaGuardada <= 0) {
+        throw new Error("Supabase devolvió una tasa USDT/VES inválida.");
+      }
+      return { tasa: tasaGuardada, actualizadoAt: data.actualizado_at };
+    },
+    async obtenerHistorialTasaUsdt(limite = 25) {
+      const cantidad = Math.max(1, Math.min(100, Math.floor(Number(limite) || 25)));
+      const { data, error } = await db
+        .from("historial_tasa_usdt")
+        .select("id, cambiado_at, valor_anterior, valor_nuevo, cambiado_por_email")
+        .order("cambiado_at", { ascending: false })
+        .limit(cantidad);
+      if (error) throw new Error("No se pudo leer el historial de la tasa: " + error.message);
+      return data || [];
     }
   };
 })();

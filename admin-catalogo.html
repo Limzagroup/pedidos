@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
   <meta name="description" content="Administración del catálogo de productos de LIMZA GROUP.">
-  <title>Administrar catálogo | LIMZA GROUP</title>
+  <title>Panel de administración | LIMZA GROUP</title>
   <link rel="icon" type="image/x-icon" href="https://limzagroup.github.io/pedidos/favicon.ico">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -41,12 +41,41 @@
       --border-color: #e0e3e7;
     }
     .text-primary { color: var(--brand-orange) !important; }
+    .text-muted, .form-text { color: var(--text-muted) !important; }
+    .form-label { color: var(--text-main); }
+    .navbar {
+      z-index: 1050;
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--brand-orange);
+      background: var(--navbar-bg);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+    }
+    .navbar-actions {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
     .btn-primary {
       border-color: var(--brand-orange) !important;
       background: var(--brand-orange) !important;
       color: #fff !important;
     }
     .btn-primary:hover { background: var(--brand-orange-hover) !important; }
+    .btn-outline-secondary {
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+    .btn-outline-secondary:hover {
+      border-color: var(--brand-orange);
+      background: var(--surface-elevated);
+      color: var(--text-main);
+    }
     .btn, .form-control, .form-select { min-height: 44px; }
     .form-control, .form-select {
       border-color: var(--border-color);
@@ -60,6 +89,11 @@
       box-shadow: 0 0 0 3px rgba(249, 115, 22, .2);
     }
     .form-control::placeholder { color: var(--text-muted); }
+    .input-group-text {
+      border-color: var(--border-color);
+      background: var(--surface-elevated);
+      color: var(--text-main);
+    }
     .panel, .login-card {
       border: 1px solid var(--border-color);
       border-radius: 20px;
@@ -73,6 +107,88 @@
       gap: 20px;
       align-items: start;
     }
+    .admin-modes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 801px) {
+      .admin-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .admin-mode-button {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 6px;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: border-color .18s ease, color .18s ease, background-color .18s ease;
+    }
+    .admin-mode-button i { flex: 0 0 auto; }
+    .admin-mode-button[aria-pressed="true"] {
+      border-color: var(--brand-orange);
+      background: var(--brand-orange-light);
+      color: var(--brand-orange);
+    }
+    .admin-layout.add-mode { grid-template-columns: minmax(0, 1fr); }
+    .admin-layout.add-mode #editorSection {
+      width: min(100%, 850px);
+      justify-self: center;
+    }
+    .rate-panel { width: min(100%, 760px); margin: 0 auto; }
+    .rate-current {
+      padding: 18px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: var(--surface-elevated);
+    }
+    .rate-current-value {
+      color: var(--brand-orange);
+      font-size: clamp(1.7rem, 5vw, 2.2rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .rate-history {
+      padding-top: 20px;
+      margin-top: 24px;
+      border-top: 1px solid var(--border-color);
+    }
+    .rate-history-list {
+      display: grid;
+      max-height: 420px;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .rate-history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--surface-elevated);
+    }
+    .rate-history-values { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rate-history-meta { color: var(--text-muted); font-size: .82rem; text-align: right; }
+    #adminLayout[hidden], #rateSection[hidden] { display: none !important; }
+    .editor-empty-state {
+      display: grid;
+      min-height: 300px;
+      place-content: center;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .editor-empty-state i { color: var(--brand-orange); font-size: 2rem; }
+    #editorEmptyState[hidden], #editorContent[hidden] { display: none; }
     .product-list { max-height: 72vh; overflow-y: auto; }
     .product-row {
       display: grid;
@@ -115,7 +231,12 @@
     #adminPanel[hidden], #loginPanel[hidden] { display: none !important; }
     @media (max-width: 800px) {
       .admin-layout { grid-template-columns: 1fr; }
+      .admin-modes > :nth-child(3) { grid-column: 1 / -1; }
       .product-list { max-height: 40vh; }
+    }
+    @media (max-width: 575px) {
+      .rate-history-item { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .rate-history-meta { text-align: left; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -138,7 +259,7 @@
         <a href="./"><i class="bi bi-bag-check" aria-hidden="true"></i><span>Pedidos</span></a>
         <a href="catalogo.html"><i class="bi bi-grid" aria-hidden="true"></i><span>Catálogo digital</span></a>
         <a href="descargar-catalogo.html"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i><span>Descargar catálogo</span></a>
-        <a href="admin-catalogo.html" aria-current="page"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Administrar catálogo</span></a>
+        <a href="admin-catalogo.html" aria-current="page"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Administrar</span></a>
         <div class="theme-setting">
           <span class="theme-label-group"><i id="iconoTema" class="bi bi-moon" aria-hidden="true"></i><span id="etiquetaTema">Oscuro</span></span>
           <button id="btnCambiarTema" type="button" role="switch" aria-label="Cambiar a modo claro" aria-checked="false">
@@ -152,7 +273,7 @@
     <section id="loginPanel" class="login-card mx-auto p-4 p-md-5" aria-labelledby="loginTitle">
       <div class="text-center mb-4">
         <i class="bi bi-shield-lock text-primary" aria-hidden="true" style="font-size:2.5rem"></i>
-        <h1 id="loginTitle" class="h3 fw-bold mt-2">Administrar catálogo</h1>
+        <h1 id="loginTitle" class="h3 fw-bold mt-2">Panel de administración</h1>
         <p class="text-muted mb-0">Inicia sesión con una cuenta autorizada.</p>
       </div>
       <form id="loginForm">
@@ -174,17 +295,27 @@
     <section id="adminPanel" hidden aria-labelledby="adminTitle">
       <div class="admin-toolbar mb-4">
         <div>
-          <p class="text-primary fw-bold text-uppercase small mb-1">Gestión de inventario</p>
-          <h1 id="adminTitle" class="h2 fw-bold mb-1">Catálogo de productos</h1>
-          <p class="text-muted mb-0">Crea, actualiza y organiza los artículos que aparecen en el catálogo público.</p>
+          <p class="text-primary fw-bold text-uppercase small mb-1">Administración de la página</p>
+          <h1 id="adminTitle" class="h2 fw-bold mb-1">Panel de administración</h1>
         </div>
         <button id="logoutButton" class="btn btn-outline-secondary flex-shrink-0" type="button">
           <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Cerrar sesión</span><span class="d-sm-none">Salir</span>
         </button>
       </div>
       <div id="adminStatus" class="alert d-none" role="status" aria-live="polite"></div>
-      <div class="admin-layout">
-        <section class="panel p-3" aria-labelledby="inventoryTitle">
+      <div class="admin-modes" role="group" aria-label="Opciones de administración">
+        <button id="addProductsButton" class="admin-mode-button" type="button" aria-pressed="true">
+          <i class="bi bi-plus-circle" aria-hidden="true"></i>Agregar producto
+        </button>
+        <button id="editProductsButton" class="admin-mode-button" type="button" aria-pressed="false">
+          <i class="bi bi-pencil-square" aria-hidden="true"></i>Modificar producto
+        </button>
+        <button id="rateSettingsButton" class="admin-mode-button" type="button" aria-pressed="false">
+          <i class="bi bi-currency-exchange" aria-hidden="true"></i>Tasa USDT/VES
+        </button>
+      </div>
+      <div id="adminLayout" class="admin-layout add-mode">
+        <section id="inventorySection" class="panel p-3" aria-labelledby="inventoryTitle" hidden>
           <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
             <h2 id="inventoryTitle" class="h5 fw-bold mb-0">Artículos <span id="productCount" class="badge rounded-pill text-bg-secondary">0</span></h2>
             <button id="newProductButton" class="btn btn-primary btn-sm px-3" type="button">
@@ -197,17 +328,25 @@
           <p id="emptyList" class="text-muted small text-center py-4 mb-0" hidden>No hay artículos que coincidan.</p>
         </section>
 
-        <section class="panel p-3 p-md-4" aria-labelledby="editorTitle">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+        <section id="editorSection" class="panel p-3 p-md-4" aria-labelledby="editorTitle">
+          <div id="editorEmptyState" class="editor-empty-state" role="status" hidden>
             <div>
-              <h2 id="editorTitle" class="h5 fw-bold mb-1">Nuevo artículo</h2>
-              <p class="text-muted small mb-0">Los campos con * son obligatorios.</p>
+              <i class="bi bi-hand-index-thumb d-block mb-2" aria-hidden="true"></i>
+              <p class="fw-semibold mb-1">Selecciona un artículo para modificarlo</p>
+              <p class="small mb-0">Elige un producto de la lista para editar sus datos o su foto.</p>
             </div>
-            <button id="deleteProductButton" class="btn btn-outline-danger btn-sm" type="button" hidden>
-              <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar
-            </button>
           </div>
-          <form id="productForm">
+          <div id="editorContent">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+              <div>
+                <h2 id="editorTitle" class="h5 fw-bold mb-1">Nuevo artículo</h2>
+                <p class="text-muted small mb-0">Los campos con * son obligatorios.</p>
+              </div>
+              <button id="deleteProductButton" class="btn btn-outline-danger btn-sm" type="button" hidden>
+                <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar
+              </button>
+            </div>
+            <form id="productForm">
             <div class="row g-3">
               <div class="col-sm-6">
                 <label for="productCode" class="form-label required-label">Código</label>
@@ -249,9 +388,9 @@
                 <div id="photoPreview" class="photo-preview mb-2">
                   <span><i class="bi bi-image me-1" aria-hidden="true"></i>Sin foto seleccionada</span>
                 </div>
-                <input id="productImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
+                <input id="productImage" class="form-control" type="file" accept="image/*">
                 <div class="d-flex justify-content-between align-items-start gap-2 mt-2">
-                  <small class="text-muted">JPG, PNG o WebP; máximo 8 MB. Una foto principal por artículo.</small>
+                  <small class="text-muted">La imagen se optimiza y se sube en WebP. Original máximo 25 MB; archivo final máximo 500 KB.</small>
                   <button id="removeImageButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button" hidden>Quitar foto</button>
                 </div>
               </div>
@@ -262,13 +401,52 @@
                 <button id="cancelEditButton" class="btn btn-outline-secondary px-4" type="button">Limpiar</button>
               </div>
             </div>
-          </form>
+            </form>
+          </div>
         </section>
       </div>
+      <section id="rateSection" class="panel rate-panel p-3 p-md-4" aria-labelledby="rateTitle" hidden>
+        <div class="mb-4">
+          <p class="text-primary fw-bold text-uppercase small mb-1">Configuración</p>
+          <h2 id="rateTitle" class="h4 fw-bold mb-1">Tasa USDT/VES</h2>
+        </div>
+        <div class="rate-current mb-4">
+          <span class="d-block text-muted small mb-1">Tasa actual</span>
+          <strong id="rateCurrentValue" class="rate-current-value d-block">Cargando…</strong>
+          <span id="rateCurrentDate" class="d-block text-muted small mt-1"></span>
+        </div>
+        <form id="rateForm">
+          <label for="rateInput" class="form-label fw-semibold">Precio de 1 USDT en VES</label>
+          <div class="input-group">
+            <span class="input-group-text">Bs.</span>
+            <input id="rateInput" class="form-control" type="number" min="0.000001" step="any" inputmode="decimal" required aria-describedby="rateHelp">
+          </div>
+          <p id="rateHelp" class="form-text text-muted">Ingresa una tasa mayor que cero. El cambio actualizará el valor compartido por las páginas del portal.</p>
+          <p id="rateStatus" class="small mb-3" role="status" aria-live="polite"></p>
+          <button id="saveRateButton" class="btn btn-primary px-4 fw-bold" type="submit">
+            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar tasa
+          </button>
+        </form>
+        <section class="rate-history" aria-labelledby="rateHistoryTitle">
+          <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+            <div>
+              <h3 id="rateHistoryTitle" class="h5 fw-bold mb-1">Historial de cambios</h3>
+            </div>
+            <button id="refreshRateHistoryButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button" aria-label="Actualizar historial">
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p id="rateHistoryStatus" class="small text-muted mb-2" role="status" aria-live="polite"></p>
+          <div id="rateHistoryList" class="rate-history-list" aria-live="polite">
+            <p class="text-muted small mb-0">El historial aparecerá aquí.</p>
+          </div>
+        </section>
+      </section>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
+  <script src="./usdt-rate.js?v=14"></script>
   <script src="./navigation.js"></script>
   <script src="./admin-catalogo.js"></script>
 </body>
