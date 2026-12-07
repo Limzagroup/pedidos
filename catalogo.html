@@ -222,14 +222,6 @@
       margin-bottom: 4px;
     }
     .product-code:empty { display: none; margin: 0; }
-    .product-stock {
-      margin-bottom: 8px;
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-    .product-stock-empty { color: #a96800; }
     .product-name {
       min-height: 2.7rem;
       overflow-wrap: anywhere;
@@ -714,7 +706,6 @@
       const codigo = document.createElement('div');
       codigo.className = 'product-code';
       codigo.textContent = producto.codigo ? `COD: ${producto.codigo}` : '';
-      const stock = crearIndicadorStock(producto);
       const precio = document.createElement('span');
       precio.className = 'product-price';
       precio.textContent = `$${Number(producto.precio).toFixed(2)}`;
@@ -724,7 +715,7 @@
       pie.append(crearMarca(producto.categoria || 'General'), detallePrecio);
       tarjeta.append(nombre);
       if (producto.empaque) tarjeta.appendChild(empaque);
-      tarjeta.append(stock, codigo);
+      tarjeta.appendChild(codigo);
       tarjeta.appendChild(pie);
       columna.appendChild(tarjeta);
       return columna;
@@ -747,9 +738,6 @@
       lineaNombre.className = 'product-name mb-2';
       lineaNombre.textContent = grupo.linea;
       tarjeta.appendChild(lineaNombre);
-      const stock = crearIndicadorStock(null);
-      tarjeta.appendChild(stock);
-
       const colorLabel = document.createElement('div');
       colorLabel.className = 'paint-color-name';
       const menuColores = document.createElement('div');
@@ -843,7 +831,6 @@
         codigo.textContent = productoSeleccionado && productoSeleccionado.codigo
           ? `COD: ${productoSeleccionado.codigo}`
           : '';
-        actualizarIndicadorStock(stock, productoSeleccionado);
         precio.textContent = productoSeleccionado ? `$${Number(productoSeleccionado.precio).toFixed(2)}` : '';
         const urlImagen = obtenerUrlImagen(productoSeleccionado && productoSeleccionado.imagen);
         const actual = tarjeta.querySelector('.product-photo-frame, .product-photo-fallback');
@@ -861,25 +848,6 @@
       actualizarPintura();
       columna.appendChild(tarjeta);
       return columna;
-    }
-
-    function crearIndicadorStock(producto) {
-      const indicador = document.createElement('div');
-      indicador.className = 'product-stock';
-      actualizarIndicadorStock(indicador, producto);
-      return indicador;
-    }
-
-    function actualizarIndicadorStock(indicador, producto) {
-      const cantidad = producto && Number.isInteger(producto.stockActual)
-        ? producto.stockActual
-        : null;
-      indicador.classList.toggle('product-stock-empty', cantidad === 0);
-      indicador.textContent = cantidad === null
-        ? 'Stock no sincronizado'
-        : cantidad === 0
-          ? 'Stock: 0 - Bajo pedido'
-          : `Stock: ${cantidad}`;
     }
 
     function ordenarColoresCatalogo(colores, linea) {

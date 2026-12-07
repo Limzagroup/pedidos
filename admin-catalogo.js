@@ -832,6 +832,22 @@
 
   function renderOrders() {
     const list = byId('ordersList');
+    const currencyFormatter = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    });
+    const createMetaItem = (labelText, valueText, className = '') => {
+      const item = document.createElement('div');
+      item.className = `order-admin-meta-item ${className}`.trim();
+      const label = document.createElement('span');
+      label.className = 'order-admin-meta-label';
+      label.textContent = labelText;
+      const value = document.createElement('strong');
+      value.className = 'order-admin-meta-value';
+      value.textContent = valueText;
+      item.append(label, value);
+      return item;
+    };
     list.replaceChildren();
     if (!state.orders.length) {
       const empty = document.createElement('p');
@@ -845,9 +861,9 @@
       const card = document.createElement('article');
       card.className = 'order-admin-card';
       const header = document.createElement('div');
-      header.className = 'd-flex justify-content-between align-items-start gap-2';
+      header.className = 'order-admin-header';
       const title = document.createElement('h3');
-      title.className = 'h6 fw-bold mb-1';
+      title.className = 'h5 fw-bold mb-1';
       title.textContent = `Pedido ${formatOrderNumber(order.id)}`;
       const status = document.createElement('span');
       status.className = `badge ${order.estado_inventario === 'Confirmado' ? 'text-bg-success' : order.estado_inventario === 'Cancelado' ? 'text-bg-secondary' : 'text-bg-warning'}`;
@@ -855,53 +871,102 @@
       header.append(title, status);
       card.appendChild(header);
 
-      const metadata = document.createElement('p');
-      metadata.className = 'small text-muted mb-3';
-      metadata.textContent = `${String(order.cliente || 'Cliente sin nombre')} · Vendedor: ${String(order.vendedor || 'N/D')} · $${Number(order.total_dolares || 0).toFixed(2)}`;
+      const metadata = document.createElement('div');
+      metadata.className = 'order-admin-meta';
+      const total = Number(order.total_dolares);
+      const formattedTotal = currencyFormatter.format(Number.isFinite(total) ? total : 0);
+      metadata.append(
+        createMetaItem('Cliente', String(order.cliente || 'Cliente sin nombre'), 'order-admin-meta-customer'),
+        createMetaItem('Vendedor', String(order.vendedor || 'N/D'), 'order-admin-meta-seller'),
+        createMetaItem('Total del pedido', formattedTotal, 'order-admin-meta-total')
+      );
       card.appendChild(metadata);
 
       const backorderDecisions = [];
       if (order.items.length) {
         const lines = document.createElement('div');
         lines.className = 'order-admin-lines';
-        if (order.estado_inventario === 'Pendiente') {
-          const instructions = document.createElement('p');
-          instructions.className = 'small text-muted mb-2';
-          instructions.textContent = 'Se reservará lo disponible. Marca los artículos cuyo faltante aceptas dejar en backorder.';
-          lines.appendChild(instructions);
-        }
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'order-admin-table-wrap';
+        const table = document.createElement('table');
+        table.className = 'table align-middle order-admin-table';
+        const tableHead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        ['Código', 'Producto', 'Cantidad', 'Existencia', 'Precio und.', 'Subtotal', 'Backorder'].forEach(label => {
+          const cell = document.createElement('th');
+          cell.scope = 'col';
+          cell.textContent = label;
+          headerRow.appendChild(cell);
+        });
+        tableHead.appendChild(headerRow);
+        table.appendChild(tableHead);
+        const tableBody = document.createElement('tbody');
         order.items.forEach(line => {
-          const item = document.createElement('div');
-          item.className = 'small mb-2';
+          const row = document.createElement('tr');
           const requested = Number(line.cantidad_pedida) || 0;
           const confirmed = Number(line.cantidad_confirmada) || 0;
           const backorder = Number(line.cantidad_backorder) || 0;
           const notApproved = Math.max(0, requested - confirmed - backorder);
-          const quantityText = order.estado_inventario === 'Confirmado'
-            ? `Solicitadas ${requested} · Confirmadas ${confirmed} · Backorder aprobado ${backorder}${notApproved ? ` · No aprobadas ${notApproved}` : ''}`
-            : order.estado_inventario === 'Cancelado'
-              ? `Solicitadas ${requested} · Pedido cancelado`
-              : `Solicitadas ${requested} · Se reservará lo disponible`;
-          const summary = document.createElement('p');
-          summary.className = 'mb-1';
-          summary.textContent = `${String(line.nombre || '')} · COD ${String(line.codigo)} · ${quantityText}`;
-          item.appendChild(summary);
+          const product = state.products.find(candidate => String(candidate.codigo) === String(line.codigo));
+          const stockValue = product && product.stock_actual != null && product.stock_actual !== ''
+            ? Number(product.stock_actual)
+            : null;
+          const unitPrice = Number(line.precio_unitario);
+          const formattedPrice = currencyFormatter.format(Number.isFinite(unitPrice) ? unitPrice : 0);
+          const formattedSubtotal = currencyFormatter.format((Number.isFinite(unitPrice) ? unitPrice : 0) * requested);
+
+          const codeCell = document.createElement('td');
+          codeCell.className = 'order-admin-code';
+          codeCell.textContent = String(line.codigo || '—');
+          const productCell = document.createElement('td');
+          productCell.className = 'order-admin-product';
+          productCell.textContent = String(line.nombre || 'Sin descripción');
+          const productMeta = document.createElement('span');
+          productMeta.className = 'order-admin-product-meta';
+          productMeta.textContent = [line.categoria, line.empaque].filter(Boolean).join(' · ');
+          if (productMeta.textContent) productCell.appendChild(productMeta);
+          const quantityCell = document.createElement('td');
+          quantityCell.className = 'order-admin-quantity';
+          quantityCell.textContent = String(requested);
+          const stockCell = document.createElement('td');
+          stockCell.className = 'order-admin-stock';
+          stockCell.textContent = stockValue !== null && Number.isFinite(stockValue)
+            ? `${stockValue} ${stockValue === 1 ? 'unidad' : 'unidades'}`
+            : 'Sin dato';
+          const priceCell = document.createElement('td');
+          priceCell.className = 'order-admin-price';
+          priceCell.textContent = formattedPrice;
+          const subtotalCell = document.createElement('td');
+          subtotalCell.className = 'order-admin-subtotal';
+          subtotalCell.textContent = formattedSubtotal;
+          const backorderCell = document.createElement('td');
+          backorderCell.className = 'order-admin-backorder';
           if (order.estado_inventario === 'Pendiente') {
             const choice = document.createElement('label');
-            choice.className = 'form-check mb-0';
+            choice.className = 'form-check';
             const checkbox = document.createElement('input');
             checkbox.className = 'form-check-input';
             checkbox.type = 'checkbox';
             checkbox.dataset.backorderItemId = String(line.id);
             const label = document.createElement('span');
             label.className = 'form-check-label';
-            label.textContent = 'Aceptar el faltante como backorder';
+            label.textContent = 'Aceptar faltante';
             choice.append(checkbox, label);
-            item.appendChild(choice);
+            backorderCell.appendChild(choice);
             backorderDecisions.push({ itemId: line.id, checkbox });
+          } else {
+            const quantityText = order.estado_inventario === 'Confirmado'
+              ? `Confirmadas ${confirmed} · Backorder ${backorder}${notApproved ? ` · No aprobadas ${notApproved}` : ''}`
+              : 'Pedido cancelado';
+            backorderCell.className += ' small text-muted';
+            backorderCell.textContent = quantityText;
           }
-          lines.appendChild(item);
+          row.append(codeCell, productCell, quantityCell, stockCell, priceCell, subtotalCell, backorderCell);
+          tableBody.appendChild(row);
         });
+        table.appendChild(tableBody);
+        tableWrap.appendChild(table);
+        lines.appendChild(tableWrap);
         card.appendChild(lines);
       } else {
         const legacy = document.createElement('p');
@@ -911,7 +976,7 @@
       }
 
       const actions = document.createElement('div');
-      actions.className = 'd-flex flex-wrap gap-2 mt-3';
+      actions.className = 'order-admin-actions';
       if (order.estado_inventario === 'Pendiente' && order.items.length) {
         const confirmButton = document.createElement('button');
         confirmButton.className = 'btn btn-primary btn-sm';

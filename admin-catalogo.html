@@ -95,7 +95,7 @@
       min-height: 48px;
       align-items: center;
       gap: 12px;
-      padding: 1px 8px;
+      padding: 0 8px 0 0;
       border: 1px solid var(--border-color);
       border-radius: 12px;
       background: var(--surface-elevated);
@@ -109,7 +109,9 @@
       flex: 0 0 auto;
       align-items: center;
       gap: 6px;
+      align-self: stretch;
       margin: 0;
+      border-radius: 12px 0 0 12px;
     }
     .file-picker-name {
       min-width: 0;
@@ -295,10 +297,99 @@
       border-radius: 16px;
     }
     .inventory-operation-panel {
-      margin-bottom: 20px;
-      border-color: color-mix(in srgb, var(--brand-orange) 42%, var(--border-color));
+      margin-bottom: 24px;
+      padding: 20px;
+      border-color: #62432f;
       border-left: 4px solid var(--brand-orange);
+      border-radius: 20px;
+      background: var(--surface-elevated);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+    }
+    body.light-mode .inventory-operation-panel {
+      border-color: #efcbb6;
+      border-left-color: #c45100;
+      background: var(--surface-elevated);
+    }
+    .inventory-operation-panel .inventory-section-heading { gap: 12px; }
+    .inventory-operation-panel .inventory-section-heading > i {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      place-items: center;
+      margin: 0;
+      border-radius: 12px;
       background: var(--brand-orange-light);
+      font-size: 1rem;
+    }
+    .inventory-operation-panel .inventory-section-heading h3 {
+      margin: 1px 0 5px;
+      font-size: 1rem;
+    }
+    .inventory-operation-panel .inventory-section-heading p {
+      max-width: 760px;
+      line-height: 1.55;
+    }
+    #inventoryMovementForm {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px 12px;
+      margin: 0;
+      --bs-gutter-x: 0;
+      --bs-gutter-y: 0;
+    }
+    #inventoryMovementForm > * {
+      width: auto;
+      max-width: none;
+      padding: 0;
+      flex: initial;
+    }
+    #inventoryMovementForm > :nth-child(5) { grid-column: 1 / -1; }
+    .inventory-operation-panel .form-label {
+      margin-bottom: 7px;
+      font-size: .875rem;
+      font-weight: 600;
+    }
+    .inventory-operation-panel .form-control {
+      min-height: 48px;
+      border: 1px solid #5f5b62;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+    }
+    body.light-mode .inventory-operation-panel .form-control { border-color: #79747e; }
+    .inventory-operation-panel .form-control:focus {
+      border-color: var(--brand-orange);
+      box-shadow: 0 0 0 1px var(--brand-orange);
+    }
+    #saveMovementButton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding-inline: 18px;
+      border-radius: 999px;
+      font-weight: 650;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #movementProductHelp {
+      padding-top: 10px;
+      border-top: 1px solid rgba(154, 160, 166, .2);
+      line-height: 1.45;
+    }
+    @media (min-width: 901px) {
+      #inventoryMovementForm {
+        grid-template-columns: minmax(0, 1.35fr) minmax(125px, .75fr) minmax(0, 1.35fr) minmax(132px, .8fr);
+      }
+    }
+    @media (max-width: 575px) {
+      .inventory-operation-panel { padding: 16px; }
+    }
+    @media (max-width: 480px) {
+      #inventoryMovementForm { grid-template-columns: minmax(0, 1fr); }
+      #inventoryMovementForm > :nth-child(5) { grid-column: auto; }
+      #saveMovementButton { width: 100%; }
     }
     .inventory-stock-panel {
       margin-bottom: 20px;
@@ -329,10 +420,133 @@
     }
     .inventory-stock-cell { white-space: nowrap; }
     .order-admin-card {
-      padding: 14px;
+      width: 100%;
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+    }
+    #ordersSection {
+      padding: 0 !important;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    .order-admin-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #ordersList { min-width: 0; }
+    .order-admin-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px 20px;
+      min-width: 0;
+      margin-top: 12px;
+      padding: 14px 16px;
       border: 1px solid var(--border-color);
       border-radius: 16px;
       background: var(--surface-elevated);
+    }
+    .order-admin-meta-item { display: grid; min-width: 0; gap: 3px; }
+    .order-admin-meta-label {
+      color: var(--text-muted);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .order-admin-meta-value {
+      overflow-wrap: anywhere;
+      color: var(--text-main);
+      font-size: .95rem;
+      font-weight: 650;
+      line-height: 1.35;
+    }
+    .order-admin-meta-total { justify-items: end; }
+    .order-admin-meta-total .order-admin-meta-value { color: var(--brand-orange); font-size: 1.05rem; white-space: nowrap; }
+    .order-admin-lines {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      margin-top: 16px;
+    }
+    .order-admin-table-wrap {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      border-radius: 12px 12px 0 0;
+    }
+    .order-admin-table {
+      min-width: 760px;
+      margin: 0;
+      color: var(--text-main);
+      border-collapse: separate;
+      border-spacing: 0;
+      --bs-table-bg: transparent;
+      --bs-table-color: var(--text-main);
+      --bs-table-border-color: var(--border-color);
+    }
+    .order-admin-table thead th {
+      padding: 12px 14px;
+      border-bottom-width: 1px;
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .order-admin-table thead th:first-child { border-top-left-radius: 12px; }
+    .order-admin-table thead th:last-child { border-top-right-radius: 12px; }
+    .order-admin-table tbody td { padding: 13px 14px; vertical-align: middle; }
+    .order-admin-table tbody tr:last-child td { border-bottom: 0; }
+    .order-admin-code { color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+    .order-admin-product { min-width: 220px; font-weight: 600; }
+    .order-admin-product-meta { display: block; margin-top: 3px; color: var(--text-muted); font-size: .8rem; font-weight: 400; }
+    .order-admin-quantity { text-align: center; font-weight: 700; }
+    .order-admin-stock { white-space: nowrap; }
+    .order-admin-price, .order-admin-subtotal { text-align: right; white-space: nowrap; }
+    .order-admin-subtotal { font-weight: 700; }
+    .order-admin-backorder { min-width: 205px; }
+    .order-admin-backorder .form-check { min-height: auto; margin: 0; }
+    .order-admin-backorder .form-check-label { color: var(--text-main); }
+    .order-admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .order-admin-card .badge { padding: 6px 12px; border-radius: 999px; }
+    .order-admin-card .btn { border-radius: 999px; }
+    .order-admin-card .btn-primary { font-weight: 600; }
+    .orders-section-title-row {
+      display: flex;
+      min-width: 0;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .orders-section-title-row h2 { margin: 0; }
+    .orders-section-title-row .btn { margin-top: 4px; }
+    .orders-section-description { max-width: 780px; margin: 5px 0 0; }
+    @media (max-width: 575px) {
+      .order-admin-card { padding: 14px; border-radius: 20px; }
+      .order-admin-header { gap: 8px; }
+      .order-admin-meta { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+      .order-admin-meta-total { justify-items: start; }
+      .order-admin-meta-total .order-admin-meta-value { white-space: normal; }
+    }
+    @media (max-width: 420px) {
+      .orders-section-title-row { flex-wrap: wrap; gap: 8px; }
+      .orders-section-title-row .btn { margin-left: auto; }
+    }
+    @media (min-width: 576px) and (max-width: 700px) {
+      .order-admin-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .order-admin-meta-total { grid-column: 1 / -1; justify-items: start; }
     }
     .backorder-product-card {
       padding: 14px;
@@ -436,10 +650,6 @@
     .low-stock-backorder-item { padding: 5px 0; }
     .low-stock-backorder-item + .low-stock-backorder-item { border-top: 1px solid var(--border-color); }
     .low-stock-backorder-empty { margin: 0; color: var(--text-muted); font-size: .8125rem; }
-    .order-admin-lines {
-      padding-top: 10px;
-      border-top: 1px solid var(--border-color);
-    }
     .photo-preview {
       display: grid;
       min-height: 190px;
@@ -809,14 +1019,14 @@
         </section>
       </section>
       <section id="ordersSection" class="panel p-3 p-md-4 mb-3" aria-labelledby="ordersTitle" hidden>
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-          <div>
-            <h2 id="ordersTitle" class="h4 fw-bold mb-1">Pedidos por confirmar</h2>
-            <p class="text-muted small mb-0">Se reserva lo disponible al confirmar. Puedes aprobar por artículo si el faltante queda en backorder; solo esos faltantes se asignan por FIFO.</p>
+        <div class="mb-3">
+          <div class="orders-section-title-row">
+            <h2 id="ordersTitle" class="h4 fw-bold">Pedidos por confirmar</h2>
+            <button id="refreshOrdersButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button">
+              <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar
+            </button>
           </div>
-          <button id="refreshOrdersButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button">
-            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar
-          </button>
+          <p class="orders-section-description text-muted small">Se reserva lo disponible al confirmar. Puedes aprobar por artículo si el faltante queda en backorder; solo esos faltantes se asignan por FIFO.</p>
         </div>
         <div id="ordersStatus" class="alert d-none" role="status" aria-live="polite"></div>
         <div id="ordersList" class="d-grid gap-3" aria-live="polite"></div>
