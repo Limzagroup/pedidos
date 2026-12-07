@@ -89,6 +89,39 @@
       box-shadow: 0 0 0 3px rgba(249, 115, 22, .2);
     }
     .form-control::placeholder { color: var(--text-muted); }
+    .file-picker-control {
+      display: flex;
+      min-width: 0;
+      min-height: 48px;
+      align-items: center;
+      gap: 12px;
+      padding: 1px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--surface-elevated);
+    }
+    .file-picker-control:focus-within {
+      border-color: var(--brand-orange);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, .2);
+    }
+    .file-picker-button {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+    .file-picker-name {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--text-muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #productImage:disabled + .file-picker-button {
+      opacity: .65;
+      pointer-events: none;
+    }
     .input-group-text {
       border-color: var(--border-color);
       background: var(--surface-elevated);
@@ -101,6 +134,10 @@
       box-shadow: 0 8px 26px rgba(0, 0, 0, .14);
     }
     .login-card { width: min(100%, 470px); }
+    #adminPanel {
+      width: min(100%, 1120px);
+      margin: 0 auto;
+    }
     .admin-layout {
       display: grid;
       grid-template-columns: minmax(280px, .82fr) minmax(0, 1.5fr);
@@ -108,34 +145,52 @@
       align-items: start;
     }
     .admin-modes {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      overflow-y: hidden;
+      gap: 4px;
       margin-bottom: 16px;
+      padding: 0 2px;
+      border-bottom: 1px solid var(--border-color);
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
     }
-    @media (min-width: 801px) {
-      .admin-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .admin-modes:focus-visible {
+      outline: 2px solid var(--brand-orange);
+      outline-offset: 3px;
     }
+    .admin-modes::-webkit-scrollbar { display: none; }
     .admin-mode-button {
       display: flex;
+      flex: 0 0 auto;
+      max-width: none;
+      min-width: max-content;
       min-height: 48px;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 0 6px;
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      background: var(--surface);
+      padding: 0 16px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 12px 12px 0 0;
+      background: transparent;
       color: var(--text-muted);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 700;
       white-space: nowrap;
+      scroll-snap-align: start;
       transition: border-color .18s ease, color .18s ease, background-color .18s ease;
     }
     .admin-mode-button i { flex: 0 0 auto; }
+    .admin-mode-button:hover {
+      background: var(--surface-elevated);
+      color: var(--text-main);
+    }
     .admin-mode-button[aria-pressed="true"] {
-      border-color: var(--brand-orange);
-      background: var(--brand-orange-light);
+      border-bottom-color: var(--brand-orange);
       color: var(--brand-orange);
     }
     .admin-layout.add-mode { grid-template-columns: minmax(0, 1fr); }
@@ -279,6 +334,108 @@
       border-radius: 16px;
       background: var(--surface-elevated);
     }
+    .backorder-product-card {
+      padding: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: var(--surface-elevated);
+    }
+    .backorder-queue-line {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-color);
+    }
+    .low-stock-alert-card {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      background: var(--surface);
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+    }
+    .low-stock-alert-card.is-critical {
+      --alert-icon-bg: #410e0b;
+      --alert-icon-color: #ffb4ab;
+      --alert-count-bg: #93000a;
+      --alert-count-color: #f9dedc;
+    }
+    .low-stock-alert-card.is-warning {
+      --alert-icon-bg: #413000;
+      --alert-icon-color: #f5e0a6;
+      --alert-count-bg: #634b00;
+      --alert-count-color: #ffdf9e;
+    }
+    body.light-mode .low-stock-alert-card.is-critical {
+      --alert-icon-bg: #f9dedc;
+      --alert-icon-color: #ba1a1a;
+      --alert-count-bg: #f9dedc;
+      --alert-count-color: #410e0b;
+    }
+    body.light-mode .low-stock-alert-card.is-warning {
+      --alert-icon-bg: #fff1c2;
+      --alert-icon-color: #735c00;
+      --alert-count-bg: #f5e0a6;
+      --alert-count-color: #241a00;
+    }
+    .low-stock-alert-icon {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--alert-icon-bg);
+      color: var(--alert-icon-color);
+      font-size: 1.2rem;
+    }
+    .low-stock-alert-content { min-width: 0; }
+    .low-stock-alert-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .low-stock-alert-title { margin: 0; font-size: 1rem; line-height: 1.4; }
+    .low-stock-alert-count {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--alert-count-bg);
+      color: var(--alert-count-color);
+      font-size: .75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .low-stock-alert-message { margin: 0; color: var(--text-muted); font-size: .875rem; }
+    .low-stock-alert-button {
+      min-height: 40px;
+      align-self: start;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .low-stock-backorders {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+    }
+    .low-stock-backorder-heading { font-size: .875rem; font-weight: 600; }
+    .low-stock-backorder-list {
+      max-height: 120px;
+      margin-top: 4px;
+      padding-left: 0;
+      overflow-y: auto;
+    }
+    .low-stock-backorder-item { padding: 5px 0; }
+    .low-stock-backorder-item + .low-stock-backorder-item { border-top: 1px solid var(--border-color); }
+    .low-stock-backorder-empty { margin: 0; color: var(--text-muted); font-size: .8125rem; }
     .order-admin-lines {
       padding-top: 10px;
       border-top: 1px solid var(--border-color);
@@ -297,10 +454,9 @@
     .required-label::after { content: " *"; color: var(--brand-orange); }
     .stock-initial-field[hidden] { display: none !important; }
     .admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    #adminPanel[hidden], #loginPanel[hidden] { display: none !important; }
+    #adminPanel[hidden], #loginPanel[hidden], #lowStockAlert[hidden], #backordersSection[hidden] { display: none !important; }
     @media (max-width: 800px) {
       .admin-layout { grid-template-columns: 1fr; }
-      .admin-modes > :nth-child(5) { grid-column: 1 / -1; }
       .product-list { max-height: 40vh; }
     }
     @media (max-width: 575px) {
@@ -368,6 +524,12 @@
       .inventory-table tbody td:nth-child(4) { grid-column: 1 / -1; }
       .inventory-save-button { width: 100%; }
     }
+    @media (max-width: 575px) {
+      .backorder-queue-line { flex-direction: column; gap: 4px; }
+      .low-stock-alert-card { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 14px; }
+      .low-stock-alert-icon { width: 36px; height: 36px; }
+      .low-stock-alert-button { grid-column: 2; justify-self: start; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
@@ -413,7 +575,12 @@
         </div>
         <div class="mb-3">
           <label for="loginPassword" class="form-label">Contraseña</label>
-          <input id="loginPassword" class="form-control" type="password" autocomplete="current-password" required>
+          <div class="input-group">
+            <input id="loginPassword" class="form-control" type="password" autocomplete="current-password" required>
+            <button id="toggleLoginPassword" class="btn btn-outline-secondary" type="button" aria-label="Mostrar contraseña" aria-controls="loginPassword" aria-pressed="false">
+              <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <p id="loginStatus" class="small mb-3" role="status" aria-live="polite"></p>
         <button id="loginButton" class="btn btn-primary w-100 fw-bold" type="submit">
@@ -432,7 +599,26 @@
         </button>
       </div>
       <div id="adminStatus" class="alert d-none" role="status" aria-live="polite"></div>
-      <div class="admin-modes" role="group" aria-label="Opciones de administración">
+      <div id="lowStockAlert" class="low-stock-alert-card mb-3" role="status" aria-live="polite" hidden>
+        <span class="low-stock-alert-icon" aria-hidden="true">
+          <i id="lowStockAlertIcon" class="bi bi-exclamation-triangle-fill"></i>
+        </span>
+        <div class="low-stock-alert-content">
+          <div class="low-stock-alert-heading">
+            <strong id="lowStockAlertTitle" class="low-stock-alert-title"></strong>
+            <span id="lowStockAlertCount" class="low-stock-alert-count"></span>
+          </div>
+          <p id="lowStockAlertMessage" class="low-stock-alert-message"></p>
+          <div id="lowStockBackorderRecords" class="low-stock-backorders" aria-live="polite" hidden>
+            <strong class="low-stock-backorder-heading d-block">Backorders aprobados</strong>
+            <ul id="lowStockBackorderList" class="low-stock-backorder-list list-unstyled mb-0"></ul>
+          </div>
+        </div>
+        <button id="lowStockAlertButton" class="btn btn-primary low-stock-alert-button" type="button">
+          <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Ver inventario
+        </button>
+      </div>
+      <div class="admin-modes" role="group" aria-label="Opciones de administración" tabindex="0">
         <button id="addProductsButton" class="admin-mode-button" type="button" aria-pressed="true">
           <i class="bi bi-plus-circle" aria-hidden="true"></i>Agregar producto
         </button>
@@ -441,10 +627,15 @@
         </button>
         <button id="inventoryManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-boxes" aria-hidden="true"></i>Inventario
+          <span id="lowStockCount" class="badge rounded-pill text-bg-warning" title="Artículos bajo el mínimo" aria-live="polite" hidden>0</span>
         </button>
         <button id="ordersManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-receipt" aria-hidden="true"></i>Pedidos
           <span id="newOrdersCount" class="badge rounded-pill text-bg-danger" title="Pedidos nuevos sin ver" aria-live="polite" hidden>0</span>
+        </button>
+        <button id="backordersManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
+          <i class="bi bi-hourglass-split" aria-hidden="true"></i>Backorders
+          <span id="backorderCount" class="badge rounded-pill text-bg-warning" title="Líneas pendientes de backorder" aria-live="polite" hidden>0</span>
         </button>
         <button id="rateSettingsButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-currency-exchange" aria-hidden="true"></i>Tasa USDT/VES
@@ -529,7 +720,13 @@
                 <div id="photoPreview" class="photo-preview mb-2">
                   <span><i class="bi bi-image me-1" aria-hidden="true"></i>Sin foto seleccionada</span>
                 </div>
-                <input id="productImage" class="form-control" type="file" accept="image/*">
+                <div class="file-picker-control">
+                  <input id="productImage" class="visually-hidden" type="file" accept="image/*" aria-describedby="productImageName">
+                  <label for="productImage" class="btn btn-primary btn-sm file-picker-button">
+                    <i class="bi bi-upload" aria-hidden="true"></i>Seleccionar archivo
+                  </label>
+                  <span id="productImageName" class="file-picker-name small" aria-live="polite">Ningún archivo seleccionado</span>
+                </div>
                 <div class="d-flex justify-content-between align-items-start gap-2 mt-2">
                   <small class="text-muted">La imagen se optimiza y se sube en WebP. Original máximo 25 MB; archivo final máximo 500 KB.</small>
                   <button id="removeImageButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button" hidden>Quitar foto</button>
@@ -565,7 +762,6 @@
               <label for="movementProductCode" class="form-label">Artículo para ajustar</label>
               <input id="movementProductCode" class="form-control" type="search" list="movementProductOptions" placeholder="Busca por código o nombre..." autocomplete="off" required aria-describedby="movementProductHelp">
               <datalist id="movementProductOptions"></datalist>
-              <div id="movementProductHelp" class="form-text">Escribe parte del código o nombre y elige una sugerencia.</div>
             </div>
             <div class="col-6 col-md-2">
               <label for="movementDelta" class="form-label">Cambio de unidades</label>
@@ -578,6 +774,9 @@
             <div class="col-6 col-md-2">
               <button id="saveMovementButton" class="btn btn-primary w-100" type="submit">Registrar cambio</button>
             </div>
+            <div class="col-12">
+              <div id="movementProductHelp" class="form-text">Escribe parte del código o nombre y elige una sugerencia.</div>
+            </div>
           </form>
         </section>
         <section class="inventory-stock-panel" aria-labelledby="inventoryStockTitle">
@@ -589,7 +788,12 @@
             </div>
           </div>
           <label for="inventorySearch" class="visually-hidden">Buscar existencias por código, nombre o marca</label>
-          <input id="inventorySearch" class="form-control mb-3" type="search" placeholder="Buscar existencias por código, nombre o marca..." autocomplete="off">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <input id="inventorySearch" class="form-control flex-grow-1" type="search" placeholder="Buscar existencias por código, nombre o marca..." autocomplete="off">
+            <button id="lowStockFilterButton" class="btn btn-outline-warning flex-shrink-0" type="button" aria-pressed="false">
+              Solo bajo mínimo <span id="lowStockFilterCount" class="badge text-bg-warning ms-1" hidden>0</span>
+            </button>
+          </div>
           <div class="table-responsive">
             <table class="table align-middle inventory-table mb-0">
               <thead>
@@ -608,7 +812,7 @@
         <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
           <div>
             <h2 id="ordersTitle" class="h4 fw-bold mb-1">Pedidos por confirmar</h2>
-            <p class="text-muted small mb-0">El stock se descuenta al confirmar. Si no alcanza, las unidades restantes quedan en backorder.</p>
+            <p class="text-muted small mb-0">Se reserva lo disponible al confirmar. Puedes aprobar por artículo si el faltante queda en backorder; solo esos faltantes se asignan por FIFO.</p>
           </div>
           <button id="refreshOrdersButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button">
             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar
@@ -616,6 +820,33 @@
         </div>
         <div id="ordersStatus" class="alert d-none" role="status" aria-live="polite"></div>
         <div id="ordersList" class="d-grid gap-3" aria-live="polite"></div>
+      </section>
+      <section id="backordersSection" class="panel p-3 p-md-4 mb-3" aria-labelledby="backordersTitle" hidden>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h2 id="backordersTitle" class="h4 fw-bold mb-1">Backorders aprobados</h2>
+            <p class="text-muted small mb-0">Los faltantes aprobados se muestran por artículo y prioridad FIFO. Las entradas de inventario asignan unidades automáticamente, del pedido más antiguo al más reciente.</p>
+          </div>
+          <button id="refreshBackordersButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button" aria-label="Actualizar backorders">
+            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar
+          </button>
+        </div>
+        <div id="backordersStatus" class="alert d-none" role="status" aria-live="polite"></div>
+        <div class="row g-2 mb-3" aria-live="polite">
+          <div class="col-sm-6">
+            <div class="rate-current">
+              <span class="d-block text-muted small mb-1">Artículos con backorder</span>
+              <strong id="backorderProductCount" class="rate-current-value d-block">0</strong>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="rate-current">
+              <span class="d-block text-muted small mb-1">Unidades pendientes</span>
+              <strong id="backorderUnitCount" class="rate-current-value d-block">0</strong>
+            </div>
+          </div>
+        </div>
+        <div id="backordersList" class="d-grid gap-3" aria-live="polite"></div>
       </section>
       <section id="rateSection" class="panel rate-panel p-3 p-md-4" aria-labelledby="rateTitle" hidden>
         <div class="mb-4">

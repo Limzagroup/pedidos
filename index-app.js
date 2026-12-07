@@ -453,17 +453,6 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         const id = claveProducto(prod);
         const itemEnCarrito = carrito[id];
         const cant = itemEnCarrito ? itemEnCarrito.cantidad : 0;
-        const stockActual = Number.isInteger(prod.stockActual) ? prod.stockActual : null;
-        const stockTexto = stockActual === null
-          ? 'Stock no sincronizado'
-          : stockActual === 0
-            ? 'Stock: 0 - Bajo pedido'
-            : `Stock: ${stockActual}`;
-        const stockClase = stockActual === null
-          ? 'text-bg-secondary'
-          : stockActual === 0
-            ? 'text-bg-warning'
-            : 'text-bg-success';
         let clasesExtras = '';
         if (cant > 0) clasesExtras += 'in-cart ';
         if (!prod.disponible) clasesExtras += 'out-of-stock';
@@ -478,9 +467,6 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
               </div>
             </div>
             <div class="fw-bold fs-6 mb-3 text-dark lh-sm">${prod.nombre}${prod.empaque ? ` (${prod.empaque})` : ''}</div>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-              <span class="badge rounded-pill ${stockClase}">${stockTexto}</span>
-            </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
               <span class="price-tag">$${prod.precio.toFixed(2)} <span class="visually-hidden">por unidad</span></span>
               <div id="ctrl-${id}">
@@ -735,12 +721,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         nombre.textContent = `${item.nombre}${item.empaque ? ` (${item.empaque})` : ''}`;
         const metadatos = document.createElement('div');
         metadatos.className = 'order-summary-meta';
-        const disponibilidad = Number.isInteger(item.stockActual)
-          ? item.cantidad > item.stockActual
-            ? `${item.stockActual} disponibles al consultar; ${item.cantidad - item.stockActual} bajo pedido`
-            : `${item.stockActual} disponibles al consultar`
-          : 'Disponibilidad pendiente de confirmar';
-        metadatos.textContent = `${item.categoria || 'General'}, COD ${item.codigo || 'N/A'}, $${Number(item.precio).toFixed(2)} c/u · ${disponibilidad}`;
+        metadatos.textContent = `${item.categoria || 'General'}, COD ${item.codigo || 'N/A'}, $${Number(item.precio).toFixed(2)} c/u`;
         const precio = document.createElement('span');
         precio.className = 'order-summary-subtotal';
         precio.textContent = `$${subtotal.toFixed(2)}`;

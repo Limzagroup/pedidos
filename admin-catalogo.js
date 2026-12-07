@@ -11,6 +11,15 @@
   const MAX_TRACKED_ORDER_IDS = 1000;
   const db = window.LimzaDB && window.LimzaDB.client;
   const byId = id => document.getElementById(id);
+  byId('toggleLoginPassword').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const password = byId('loginPassword');
+    const mostrar = password.type === 'password';
+    password.type = mostrar ? 'text' : 'password';
+    button.setAttribute('aria-label', `${mostrar ? 'Ocultar' : 'Mostrar'} contraseña`);
+    button.setAttribute('aria-pressed', String(mostrar));
+    button.querySelector('i').className = `bi ${mostrar ? 'bi-eye-slash' : 'bi-eye'}`;
+  });
   const state = {
     products: [],
     selected: null,
@@ -22,6 +31,7 @@
     rateBusy: false,
     inventoryBusy: false,
     ordersBusy: false,
+    backordersBusy: false,
     movementProductCode: '',
     rateLoadVersion: 0,
     historyLoadVersion: 0,
@@ -31,7 +41,11 @@
     orderNotificationInterval: null,
     orderNotificationBusy: false,
     orderNotificationVersion: 0,
-    orderNotificationErrorMessage: ''
+    orderNotificationErrorMessage: '',
+    backorders: [],
+    backordersLoaded: false,
+    backordersVersion: 0,
+    lowStockOnly: false
   };
 
   if (!db) {
@@ -45,6 +59,7 @@
   byId('editProductsButton').addEventListener('click', () => switchMode('edit'));
   byId('inventoryManagementButton').addEventListener('click', () => switchMode('inventory'));
   byId('ordersManagementButton').addEventListener('click', () => switchMode('orders'));
+  byId('backordersManagementButton').addEventListener('click', () => switchMode('backorders'));
   byId('rateSettingsButton').addEventListener('click', () => switchMode('rate'));
   byId('newProductButton').addEventListener('click', () => switchMode('add'));
   byId('cancelEditButton').addEventListener('click', resetEditor);
@@ -58,7 +73,10 @@
   byId('movementProductCode').addEventListener('input', updateMovementProductSelection);
   byId('inventoryMovementForm').addEventListener('submit', saveInventoryMovement);
   byId('inventorySearch').addEventListener('input', renderInventoryProducts);
+  byId('lowStockFilterButton').addEventListener('click', toggleLowStockFilter);
+  byId('lowStockAlertButton').addEventListener('click', showLowStockInventory);
   byId('refreshOrdersButton').addEventListener('click', loadOrders);
+  byId('refreshBackordersButton').addEventListener('click', loadBackorders);
 
   db.auth.getSession().then(({ data, error }) => {
     if (error) throw error;
@@ -121,6 +139,11 @@
     setLoginStatus('', false);
     await loadProducts();
     await startOrderNotifications(user.id);
+    try {
+      await refreshBackordersData();
+    } catch (error) {
+      showAdminStatus('No se pudo actualizar el contador de backorders: ' + error.message, true);
+    }
   }
 
   async function signOut() {
@@ -130,6 +153,14 @@
 
   function showLogin() {
     stopOrderNotifications();
+    state.backordersVersion += 1;
+    setBackordersBusy(false);
+    state.backorders = [];
+    state.backordersLoaded = false;
+    updateBackorderBadge(0);
+    renderBackorders();
+    updateLowStockAlert();
+    setBackordersStatus('', false);
     byId('adminPanel').hidden = true;
     byId('loginPanel').hidden = false;
   }
@@ -146,8 +177,129 @@
     }
     state.products = data || [];
     byId('productCount').textContent = String(state.products.length);
+    updateLowStockAlert();
     renderProducts();
     return true;
+  }
+
+  function getInventoryLevel(product) {
+    if (product.stock_actual == null || product.stock_actual === '') return null;
+    const stock = Number(product.stock_actual);
+    const minimumValue = product.stock_minimo == null || product.stock_minimo === ''
+      ? 0
+      : Number(product.stock_minimo);
+    const minimum = Number.isSafeInteger(minimumValue) && minimumValue >= 0 ? minimumValue : 0;
+    return Number.isSafeInteger(stock) && stock >= 0 ? { stock, minimum } : null;
+  }
+
+  function isLowStock(product) {
+    const level = getInventoryLevel(product);
+    return Boolean(level && level.stock <= level.minimum);
+  }
+
+  function updateLowStockAlert() {
+    const lowStockProducts = state.products.filter(isLowStock);
+    const exhaustedCount = lowStockProducts.filter(product => getInventoryLevel(product).stock === 0).length;
+    const count = lowStockProducts.length;
+    const badge = byId('lowStockCount');
+    badge.textContent = String(count);
+    badge.hidden = count === 0;
+    badge.setAttribute('aria-label', `${count} artículos bajo el mínimo`);
+
+    const filterCount = byId('lowStockFilterCount');
+    filterCount.textContent = String(count);
+    filterCount.hidden = count === 0;
+    const filterButton = byId('lowStockFilterButton');
+    filterButton.setAttribute('aria-pressed', String(state.lowStockOnly));
+    filterButton.classList.toggle('btn-warning', state.lowStockOnly);
+    filterButton.classList.toggle('btn-outline-warning', !state.lowStockOnly);
+    filterButton.classList.toggle('text-dark', state.lowStockOnly);
+
+    const alert = byId('lowStockAlert');
+    alert.hidden = count === 0;
+    alert.className = `low-stock-alert-card mb-3 ${exhaustedCount ? 'is-critical' : 'is-warning'}`;
+    byId('lowStockAlertTitle').textContent = 'Inventario bajo';
+    byId('lowStockAlertCount').textContent = `${count} ${count === 1 ? 'artículo' : 'artículos'}`;
+    byId('lowStockAlertIcon').className = `bi ${exhaustedCount ? 'bi-exclamation-triangle-fill' : 'bi-exclamation-circle-fill'}`;
+    const lowButAvailableCount = count - exhaustedCount;
+    const summary = [];
+    if (exhaustedCount) summary.push(`${exhaustedCount} agotado${exhaustedCount === 1 ? '' : 's'}`);
+    if (lowButAvailableCount) summary.push(`${lowButAvailableCount} con stock bajo`);
+    byId('lowStockAlertMessage').textContent = summary.join(' · ');
+    renderLowStockBackorderRecords();
+  }
+
+  function renderLowStockBackorderRecords() {
+    const section = byId('lowStockBackorderRecords');
+    const list = byId('lowStockBackorderList');
+    list.replaceChildren();
+    section.hidden = !state.backordersLoaded;
+    if (!state.backordersLoaded) return;
+
+    const groupsByCode = new Map();
+    state.backorders
+      .forEach(line => {
+        const code = String(line.codigo || '');
+        if (!groupsByCode.has(code)) {
+          groupsByCode.set(code, {
+            codigo: code,
+            nombre: String(line.nombre || 'Sin descripción'),
+            empaque: String(line.empaque || ''),
+            items: []
+          });
+        }
+        groupsByCode.get(code).items.push(line);
+      });
+
+    const groups = [...groupsByCode.values()].sort((a, b) => a.codigo.localeCompare(b.codigo, 'es'));
+    if (!groups.length) {
+      const empty = document.createElement('li');
+      empty.className = 'low-stock-backorder-empty';
+      empty.textContent = 'Sin pendientes aprobados.';
+      list.appendChild(empty);
+      return;
+    }
+
+    groups.forEach(group => {
+      const item = document.createElement('li');
+      item.className = 'low-stock-backorder-item';
+      const heading = document.createElement('div');
+      heading.className = 'd-flex justify-content-between align-items-start gap-2';
+      const productName = document.createElement('strong');
+      productName.className = 'small';
+      productName.textContent = `${group.nombre}${group.empaque ? ` · ${group.empaque}` : ''} · COD ${group.codigo}`;
+      const total = group.items.reduce((sum, line) => sum + Math.max(0, Number(line.cantidad_backorder) || 0), 0);
+      const quantity = document.createElement('span');
+      quantity.className = 'badge bg-dark flex-shrink-0';
+      quantity.textContent = `${total} ${total === 1 ? 'pendiente' : 'pendientes'}`;
+      heading.append(productName, quantity);
+      item.appendChild(heading);
+
+      group.items.forEach((line, index) => {
+        const record = document.createElement('span');
+        record.className = 'd-block small';
+        const pending = Math.max(0, Number(line.cantidad_backorder) || 0);
+        record.textContent = `FIFO ${index + 1} · ${String(line.cliente || 'Cliente sin nombre')} · Pedido ${formatOrderNumber(line.pedido_id)} · ${pending} ${pending === 1 ? 'unidad' : 'unidades'}`;
+        item.appendChild(record);
+      });
+      list.appendChild(item);
+    });
+  }
+
+  function toggleLowStockFilter() {
+    state.lowStockOnly = !state.lowStockOnly;
+    updateLowStockAlert();
+    renderInventoryProducts();
+  }
+
+  function showLowStockInventory() {
+    state.lowStockOnly = true;
+    updateLowStockAlert();
+    if (state.mode === 'inventory') {
+      loadInventory();
+    } else {
+      switchMode('inventory');
+    }
   }
 
   function renderProducts() {
@@ -245,6 +397,7 @@
     const query = byId('inventorySearch').value.trim().toLocaleLowerCase();
     rows.replaceChildren();
     const products = state.products.filter(product =>
+      (!state.lowStockOnly || isLowStock(product)) &&
       [product.codigo, product.producto, product.marca]
         .some(value => String(value || '').toLocaleLowerCase().includes(query))
     );
@@ -253,7 +406,9 @@
       const empty = document.createElement('td');
       empty.colSpan = 4;
       empty.className = 'text-muted text-center py-4';
-      empty.textContent = 'No hay artículos que coincidan.';
+      empty.textContent = state.lowStockOnly && !state.products.some(isLowStock)
+        ? 'No hay artículos en su mínimo o por debajo.'
+        : 'No hay artículos que coincidan.';
       row.appendChild(empty);
       rows.appendChild(row);
       return;
@@ -275,15 +430,15 @@
       stockCell.className = 'inventory-stock-cell';
       const stockValue = document.createElement('span');
       stockValue.className = 'inventory-stock-value';
-      const stock = Number(product.stock_actual);
-      stockValue.textContent = Number.isInteger(stock) && stock >= 0
-        ? `${stock} ${stock === 1 ? 'unidad' : 'unidades'}`
+      const inventoryLevel = getInventoryLevel(product);
+      stockValue.textContent = inventoryLevel
+        ? `${inventoryLevel.stock} ${inventoryLevel.stock === 1 ? 'unidad' : 'unidades'}`
         : 'Sin dato';
       stockCell.appendChild(stockValue);
-      if (Number.isInteger(stock) && stock <= Number(product.stock_minimo || 0)) {
+      if (inventoryLevel && inventoryLevel.stock <= inventoryLevel.minimum) {
         const warning = document.createElement('span');
         warning.className = 'badge text-bg-warning ms-2';
-        warning.textContent = stock === 0 ? 'Agotado' : 'Bajo mínimo';
+        warning.textContent = inventoryLevel.stock === 0 ? 'Agotado' : 'Bajo mínimo';
         stockCell.appendChild(warning);
       }
 
@@ -338,6 +493,13 @@
       const productLoaded = await loadProducts();
       if (!productLoaded) throw new Error('El movimiento se guardó, pero no se pudo recargar la lista de artículos.');
       await refreshInventoryData();
+      if (state.backordersLoaded) {
+        try {
+          await refreshBackordersData();
+        } catch (error) {
+          showAdminStatus('El movimiento se guardó, pero no se pudo actualizar el contador de backorders: ' + error.message, true);
+        }
+      }
     } catch (error) {
       setInventoryStatus(error.message || 'No se pudo registrar el movimiento.', true);
     } finally {
@@ -358,6 +520,7 @@
     try {
       const saved = await window.LimzaDB.actualizarStockMinimo(String(product.codigo), minimum);
       product.stock_minimo = saved;
+      updateLowStockAlert();
       renderInventoryProducts();
       setInventoryStatus(`Stock mínimo de ${String(product.codigo)} actualizado a ${saved} unidades.`, false);
     } catch (error) {
@@ -420,6 +583,130 @@
     state.orders = await window.LimzaDB.obtenerPedidosInventario(50);
     renderOrders();
     markOrdersSeen(state.orders.map(order => order.id));
+  }
+
+  async function loadBackorders() {
+    if (state.backordersBusy) return;
+    const version = state.backordersVersion;
+    setBackordersBusy(true);
+    setBackordersStatus('Cargando backorders…', false);
+    try {
+      await refreshBackordersData();
+      if (version !== state.backordersVersion) return;
+      setBackordersStatus('', false);
+    } catch (error) {
+      if (version !== state.backordersVersion) return;
+      state.backorders = [];
+      state.backordersLoaded = false;
+      updateBackorderBadge(0);
+      renderBackorders();
+      updateLowStockAlert();
+      setBackordersStatus(
+        `No se pudieron cargar los backorders: ${error.message} Si la función no existe, actualiza supabase-inventario-backorder-approval.sql en Supabase.`,
+        true
+      );
+    } finally {
+      if (version === state.backordersVersion) setBackordersBusy(false);
+    }
+  }
+
+  async function refreshBackordersData() {
+    const version = state.backordersVersion;
+    const backorders = await window.LimzaDB.obtenerBackorders();
+    if (version !== state.backordersVersion) return;
+    state.backorders = backorders;
+    state.backordersLoaded = true;
+    updateBackorderBadge(state.backorders.length);
+    renderBackorders();
+    updateLowStockAlert();
+  }
+
+  function updateBackorderBadge(count) {
+    const lineCount = Math.max(0, Number(count) || 0);
+    const badge = byId('backorderCount');
+    badge.textContent = String(lineCount);
+    badge.hidden = lineCount === 0;
+    badge.setAttribute('aria-label', `${lineCount} líneas pendientes de backorder`);
+  }
+
+  function renderBackorders() {
+    const list = byId('backordersList');
+    list.replaceChildren();
+    const groupsByCode = new Map();
+    state.backorders.forEach(line => {
+      const code = String(line.codigo || '');
+      if (!groupsByCode.has(code)) {
+        groupsByCode.set(code, {
+          codigo: code,
+          nombre: String(line.nombre || 'Sin descripción'),
+          empaque: String(line.empaque || ''),
+          items: []
+        });
+      }
+      groupsByCode.get(code).items.push(line);
+    });
+    const groups = [...groupsByCode.values()].sort((a, b) => a.codigo.localeCompare(b.codigo, 'es'));
+    const totalUnits = state.backorders.reduce((sum, line) => sum + Math.max(0, Number(line.cantidad_backorder) || 0), 0);
+    byId('backorderProductCount').textContent = String(groups.length);
+    byId('backorderUnitCount').textContent = String(totalUnits);
+
+    if (!groups.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted text-center py-4 mb-0';
+      empty.textContent = 'No hay backorders aprobados pendientes de inventario.';
+      list.appendChild(empty);
+      return;
+    }
+
+    groups.forEach(group => {
+      const card = document.createElement('article');
+      card.className = 'backorder-product-card';
+      const header = document.createElement('div');
+      header.className = 'd-flex justify-content-between align-items-start gap-2 mb-2';
+      const details = document.createElement('div');
+      const title = document.createElement('h3');
+      title.className = 'h6 fw-bold mb-1';
+      title.textContent = group.empaque ? `${group.nombre} · ${group.empaque}` : group.nombre;
+      const code = document.createElement('span');
+      code.className = 'small text-muted';
+      code.textContent = `COD ${group.codigo}`;
+      details.append(title, code);
+      const pendingUnits = group.items.reduce((sum, line) => sum + Math.max(0, Number(line.cantidad_backorder) || 0), 0);
+      const total = document.createElement('span');
+      total.className = 'badge text-bg-warning flex-shrink-0';
+      total.textContent = `${pendingUnits} ${pendingUnits === 1 ? 'unidad' : 'unidades'}`;
+      header.append(details, total);
+      card.appendChild(header);
+
+      group.items.forEach((line, index) => {
+        const row = document.createElement('div');
+        row.className = 'backorder-queue-line';
+        const orderDetails = document.createElement('div');
+        const order = document.createElement('strong');
+        order.className = 'd-block small';
+        order.textContent = `Pedido ${formatOrderNumber(line.pedido_id)} · ${String(line.cliente || 'Cliente sin nombre')}`;
+        const seller = document.createElement('span');
+        seller.className = 'small text-muted d-block';
+        seller.textContent = `Vendedor: ${String(line.vendedor || 'N/D')}`;
+        const quantities = document.createElement('span');
+        quantities.className = 'small text-muted d-block';
+        quantities.textContent = `Solicitadas ${Number(line.cantidad_pedida) || 0} · Confirmadas ${Number(line.cantidad_confirmada) || 0}`;
+        orderDetails.append(order, seller, quantities);
+        const queueInfo = document.createElement('div');
+        queueInfo.className = 'd-flex align-items-center gap-2';
+        const position = document.createElement('span');
+        position.className = 'badge text-bg-secondary';
+        position.textContent = `FIFO ${index + 1}`;
+        const quantity = document.createElement('span');
+        quantity.className = 'small fw-semibold text-nowrap';
+        const pending = Math.max(0, Number(line.cantidad_backorder) || 0);
+        quantity.textContent = `${pending} pendiente${pending === 1 ? '' : 's'}`;
+        queueInfo.append(position, quantity);
+        row.append(orderDetails, queueInfo);
+        card.appendChild(row);
+      });
+      list.appendChild(card);
+    });
   }
 
   async function startOrderNotifications(userId) {
@@ -573,21 +860,46 @@
       metadata.textContent = `${String(order.cliente || 'Cliente sin nombre')} · Vendedor: ${String(order.vendedor || 'N/D')} · $${Number(order.total_dolares || 0).toFixed(2)}`;
       card.appendChild(metadata);
 
+      const backorderDecisions = [];
       if (order.items.length) {
         const lines = document.createElement('div');
         lines.className = 'order-admin-lines';
+        if (order.estado_inventario === 'Pendiente') {
+          const instructions = document.createElement('p');
+          instructions.className = 'small text-muted mb-2';
+          instructions.textContent = 'Se reservará lo disponible. Marca los artículos cuyo faltante aceptas dejar en backorder.';
+          lines.appendChild(instructions);
+        }
         order.items.forEach(line => {
-          const item = document.createElement('p');
-          item.className = 'small mb-1';
+          const item = document.createElement('div');
+          item.className = 'small mb-2';
           const requested = Number(line.cantidad_pedida) || 0;
           const confirmed = Number(line.cantidad_confirmada) || 0;
           const backorder = Number(line.cantidad_backorder) || 0;
+          const notApproved = Math.max(0, requested - confirmed - backorder);
           const quantityText = order.estado_inventario === 'Confirmado'
-            ? `Solicitadas ${requested} · Confirmadas ${confirmed} · Backorder ${backorder}`
+            ? `Solicitadas ${requested} · Confirmadas ${confirmed} · Backorder aprobado ${backorder}${notApproved ? ` · No aprobadas ${notApproved}` : ''}`
             : order.estado_inventario === 'Cancelado'
               ? `Solicitadas ${requested} · Pedido cancelado`
-              : `Solicitadas ${requested} · Aún sin reservar`;
-          item.textContent = `${String(line.nombre || '')} · COD ${String(line.codigo)} · ${quantityText}`;
+              : `Solicitadas ${requested} · Se reservará lo disponible`;
+          const summary = document.createElement('p');
+          summary.className = 'mb-1';
+          summary.textContent = `${String(line.nombre || '')} · COD ${String(line.codigo)} · ${quantityText}`;
+          item.appendChild(summary);
+          if (order.estado_inventario === 'Pendiente') {
+            const choice = document.createElement('label');
+            choice.className = 'form-check mb-0';
+            const checkbox = document.createElement('input');
+            checkbox.className = 'form-check-input';
+            checkbox.type = 'checkbox';
+            checkbox.dataset.backorderItemId = String(line.id);
+            const label = document.createElement('span');
+            label.className = 'form-check-label';
+            label.textContent = 'Aceptar el faltante como backorder';
+            choice.append(checkbox, label);
+            item.appendChild(choice);
+            backorderDecisions.push({ itemId: line.id, checkbox });
+          }
           lines.appendChild(item);
         });
         card.appendChild(lines);
@@ -605,7 +917,13 @@
         confirmButton.className = 'btn btn-primary btn-sm';
         confirmButton.type = 'button';
         confirmButton.textContent = 'Confirmar pedido';
-        confirmButton.addEventListener('click', () => confirmOrder(order));
+        confirmButton.addEventListener('click', () => {
+          const decisions = backorderDecisions.map(({ itemId, checkbox }) => ({
+            itemId,
+            aceptarBackorder: checkbox.checked
+          }));
+          confirmOrder(order, decisions);
+        });
         actions.appendChild(confirmButton);
       }
       if (order.estado_inventario === 'Pendiente' || order.estado_inventario === 'Confirmado') {
@@ -621,20 +939,21 @@
     });
   }
 
-  async function confirmOrder(order) {
-    if (state.ordersBusy || !window.confirm(`¿Confirmar ${formatOrderNumber(order.id)} y descontar las unidades disponibles?`)) return;
+  async function confirmOrder(order, decisiones) {
+    if (state.ordersBusy || !window.confirm(`¿Confirmar ${formatOrderNumber(order.id)} y reservar las unidades disponibles? Solo los faltantes marcados quedarán en backorder.`)) return;
     setOrdersBusy(true);
     setOrdersStatus('Confirmando pedido…', false);
     let confirmed = false;
     try {
-      const result = await window.LimzaDB.confirmarPedidoInventario(order.id);
+      const result = await window.LimzaDB.confirmarPedidoInventarioConDecisiones(order.id, decisiones);
       confirmed = true;
       setOrdersStatus(
-        `Pedido confirmado: ${result.unidades_confirmadas} unidades asignadas y ${result.unidades_backorder} en backorder.`,
+        `Pedido confirmado: ${result.unidades_confirmadas} unidades asignadas, ${result.unidades_backorder} en backorder aprobado y ${result.unidades_no_aprobadas} no aprobadas.`,
         false
       );
       if (!await loadProducts()) throw new Error('No se pudo actualizar el catálogo después de confirmar.');
       await refreshOrdersData();
+      await refreshBackordersData();
     } catch (error) {
       setOrdersStatus(
         `${confirmed ? 'Pedido confirmado, pero no se pudo actualizar la vista: ' : 'No se pudo confirmar el pedido: '}${error.message}`,
@@ -656,6 +975,7 @@
       setOrdersStatus('Pedido cancelado; las unidades disponibles se liberaron y se asignaron por antigüedad a otros backorders.', false);
       if (!await loadProducts()) throw new Error('No se pudo actualizar el catálogo después de cancelar.');
       await refreshOrdersData();
+      await refreshBackordersData();
     } catch (error) {
       setOrdersStatus(
         `${cancelled ? 'Pedido cancelado, pero no se pudo actualizar la vista: ' : 'No se pudo cancelar el pedido: '}${error.message}`,
@@ -685,14 +1005,22 @@
     status.hidden = !message;
   }
 
+  function setBackordersStatus(message, isError) {
+    const status = byId('backordersStatus');
+    status.textContent = message;
+    status.className = `alert ${message ? (isError ? 'alert-danger' : 'alert-success') : 'd-none'}`;
+    status.hidden = !message;
+  }
+
   function switchMode(mode) {
-    if (state.busy || state.rateBusy || state.inventoryBusy || state.ordersBusy || mode === state.mode) return;
+    if (state.busy || state.rateBusy || state.inventoryBusy || state.ordersBusy || state.backordersBusy || mode === state.mode) return;
     if (mode === 'add' && state.selected) resetEditor();
     state.mode = mode;
     updateModeView();
     if (mode === 'rate') loadRate();
     if (mode === 'inventory') loadInventory();
     if (mode === 'orders') loadOrders();
+    if (mode === 'backorders') loadBackorders();
   }
 
   function updateModeView() {
@@ -700,20 +1028,23 @@
     const editing = state.mode === 'edit';
     const managingInventory = state.mode === 'inventory';
     const managingOrders = state.mode === 'orders';
+    const managingBackorders = state.mode === 'backorders';
     const managingRate = state.mode === 'rate';
     const showEditor = adding || (editing && Boolean(state.selected));
     byId('addProductsButton').setAttribute('aria-pressed', String(adding));
     byId('editProductsButton').setAttribute('aria-pressed', String(editing));
     byId('inventoryManagementButton').setAttribute('aria-pressed', String(managingInventory));
     byId('ordersManagementButton').setAttribute('aria-pressed', String(managingOrders));
+    byId('backordersManagementButton').setAttribute('aria-pressed', String(managingBackorders));
     byId('rateSettingsButton').setAttribute('aria-pressed', String(managingRate));
     byId('inventorySection').hidden = !editing;
-    byId('adminLayout').hidden = managingRate || managingInventory || managingOrders;
+    byId('adminLayout').hidden = managingRate || managingInventory || managingOrders || managingBackorders;
     byId('adminLayout').classList.toggle('add-mode', adding);
     byId('editorContent').hidden = !showEditor;
     byId('editorEmptyState').hidden = !(editing && !state.selected);
     byId('inventoryManagementSection').hidden = !managingInventory;
     byId('ordersSection').hidden = !managingOrders;
+    byId('backordersSection').hidden = !managingBackorders;
     byId('rateSection').hidden = !managingRate;
   }
 
@@ -860,9 +1191,15 @@
     state.ordersBusy = busy;
     updateBusyControls();
     byId('refreshOrdersButton').disabled = busy;
-    byId('ordersList').querySelectorAll('button').forEach(button => {
-      button.disabled = busy;
+    byId('ordersList').querySelectorAll('button, input').forEach(control => {
+      control.disabled = busy;
     });
+  }
+
+  function setBackordersBusy(busy) {
+    state.backordersBusy = busy;
+    updateBusyControls();
+    byId('refreshBackordersButton').disabled = busy;
   }
 
   function setRateStatus(message, isError) {
@@ -898,6 +1235,7 @@
     byId('productPublication').value = String(product.publicacion || 'SI').toUpperCase() === 'NO' ? 'NO' : 'SI';
     byId('productInitialStockField').hidden = true;
     byId('productImage').value = '';
+    updateProductImageName('');
     displayPreview(product.imagen || '');
     byId('removeImageButton').hidden = !product.imagen;
     updateModeView();
@@ -917,6 +1255,7 @@
     byId('editorTitle').textContent = 'Nuevo artículo';
     byId('deleteProductButton').hidden = true;
     byId('productImage').value = '';
+    updateProductImageName('');
     byId('removeImageButton').hidden = true;
     displayPreview('');
     updateModeView();
@@ -926,9 +1265,14 @@
 
   async function selectImage(event) {
     const file = event.target.files && event.target.files[0];
-    if (!file) return;
+    if (!file) {
+      updateProductImageName('');
+      return;
+    }
+    updateProductImageName(file.name);
     event.target.value = '';
     if (file.size > MAX_SOURCE_IMAGE_SIZE) {
+      updateProductImageName('');
       showAdminStatus('La imagen original supera el límite de 25 MB.', true);
       return;
     }
@@ -949,6 +1293,7 @@
       showAdminStatus(`Imagen lista en WebP: ${formatFileSize(file.size)} → ${formatFileSize(webpFile.size)}.`, false);
     } catch (error) {
       event.target.value = '';
+      updateProductImageName('');
       showAdminStatus(error.message || 'No se pudo optimizar la imagen.', true);
     } finally {
       setImageProcessing(false);
@@ -1054,8 +1399,16 @@
     state.pendingImage = null;
     state.removeImage = true;
     byId('productImage').value = '';
+    updateProductImageName('');
     displayPreview('');
     byId('removeImageButton').hidden = true;
+  }
+
+  function updateProductImageName(name) {
+    const nameElement = byId('productImageName');
+    const fileName = String(name || '');
+    nameElement.textContent = fileName || 'Ningún archivo seleccionado';
+    nameElement.title = fileName;
   }
 
   function displayPreview(url) {
@@ -1220,13 +1573,16 @@
   }
 
   function updateBusyControls() {
-    const modeLocked = state.busy || state.imageProcessing || state.rateBusy || state.inventoryBusy || state.ordersBusy;
+    const modeLocked = state.busy || state.imageProcessing || state.rateBusy || state.inventoryBusy || state.ordersBusy || state.backordersBusy;
     const productLocked = state.busy || state.imageProcessing;
     byId('addProductsButton').disabled = modeLocked;
     byId('editProductsButton').disabled = modeLocked;
     byId('inventoryManagementButton').disabled = modeLocked;
     byId('ordersManagementButton').disabled = modeLocked;
+    byId('backordersManagementButton').disabled = modeLocked;
     byId('rateSettingsButton').disabled = modeLocked;
+    byId('lowStockAlertButton').disabled = modeLocked;
+    byId('lowStockFilterButton').disabled = state.inventoryBusy;
     byId('productSearch').disabled = productLocked;
     byId('productList').querySelectorAll('button').forEach(button => {
       button.disabled = productLocked;
@@ -1251,6 +1607,7 @@
     byId('ordersList').querySelectorAll('button').forEach(button => {
       button.disabled = state.ordersBusy;
     });
+    byId('refreshBackordersButton').disabled = state.backordersBusy;
     byId('saveProductButton').innerHTML = state.busy
       ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando…'
       : state.imageProcessing

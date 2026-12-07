@@ -127,7 +127,13 @@ window.LIMZA_CONFIG = {
       return pedidos.map(pedido => ({
         ...pedido,
         items: (lineas || []).filter(item => String(item.pedido_id) === String(pedido.id))
-      }));
+      })).filter(pedido => pedido.items.length > 0);
+    },
+    async obtenerBackorders() {
+      const { data, error } = await db.rpc("obtener_backorders_admin");
+      if (error) throw new Error("No se pudieron cargar los backorders: " + error.message);
+      if (!Array.isArray(data)) throw new Error("Supabase devolvió una lista de backorders inválida.");
+      return data;
     },
     async obtenerIdsPedidosInventario(limite = 500) {
       const cantidad = Math.max(1, Math.min(1000, Math.floor(Number(limite) || 500)));
@@ -177,8 +183,14 @@ window.LIMZA_CONFIG = {
       if (error) throw new Error("No se pudo actualizar el stock mínimo: " + error.message);
       return data;
     },
-    async confirmarPedidoInventario(pedidoId) {
-      const { data, error } = await db.rpc("confirmar_pedido_inventario", { p_pedido_id: String(pedidoId) });
+    async confirmarPedidoInventarioConDecisiones(pedidoId, decisiones) {
+      const { data, error } = await db.rpc("confirmar_pedido_inventario_con_decisiones", {
+        p_pedido_id: String(pedidoId),
+        p_decisiones: decisiones.map(decision => ({
+          item_id: String(decision.itemId),
+          aceptar_backorder: Boolean(decision.aceptarBackorder)
+        }))
+      });
       if (error) throw new Error("No se pudo confirmar el pedido: " + error.message);
       return data;
     },
