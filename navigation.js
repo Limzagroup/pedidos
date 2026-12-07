@@ -16,6 +16,7 @@
 
   function aplicarTema(tema) {
     const esClaro = tema === 'claro';
+    document.documentElement.dataset.limzaTema = esClaro ? 'claro' : 'oscuro';
     document.body.classList.toggle('light-mode', esClaro);
     const temaDestino = esClaro ? 'oscuro' : 'claro';
     botonTema.setAttribute('aria-checked', String(esClaro));
