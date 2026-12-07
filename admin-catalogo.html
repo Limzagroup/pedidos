@@ -215,6 +215,74 @@
     }
     .product-row img { display: block; }
     .product-description { overflow: hidden; color: var(--text-muted); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+    .inventory-table {
+      --bs-table-color: var(--text-main);
+      --bs-table-bg: transparent;
+      --bs-table-border-color: var(--border-color);
+      --bs-table-striped-bg: var(--surface-elevated);
+      --bs-table-hover-bg: var(--surface-elevated);
+      width: 100%;
+      color: var(--text-main);
+      background: transparent;
+    }
+    .inventory-table > :not(caption) > * > * {
+      color: var(--text-main);
+      background-color: transparent;
+      border-color: var(--border-color);
+      box-shadow: none;
+    }
+    .inventory-table thead th { font-weight: 700; white-space: nowrap; }
+    .inventory-minimum-input { width: 88px; min-width: 72px; }
+    .inventory-operation-panel,
+    .inventory-stock-panel {
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+    }
+    .inventory-operation-panel {
+      margin-bottom: 20px;
+      border-color: color-mix(in srgb, var(--brand-orange) 42%, var(--border-color));
+      border-left: 4px solid var(--brand-orange);
+      background: var(--brand-orange-light);
+    }
+    .inventory-stock-panel {
+      margin-bottom: 20px;
+      background: var(--surface-elevated);
+    }
+    .inventory-section-heading {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .inventory-section-heading > i {
+      margin-top: 2px;
+      color: var(--brand-orange);
+      font-size: 1.15rem;
+    }
+    .inventory-section-heading h3 { margin-bottom: 3px; }
+    .inventory-save-button {
+      min-width: 126px;
+      border-color: var(--brand-orange);
+      color: var(--brand-orange);
+      white-space: nowrap;
+    }
+    .inventory-save-button:hover {
+      border-color: var(--brand-orange);
+      background: var(--brand-orange);
+      color: #fff;
+    }
+    .inventory-stock-cell { white-space: nowrap; }
+    .order-admin-card {
+      padding: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: var(--surface-elevated);
+    }
+    .order-admin-lines {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+    }
     .photo-preview {
       display: grid;
       min-height: 190px;
@@ -227,16 +295,78 @@
     }
     .photo-preview img { width: 100%; max-height: 280px; object-fit: contain; }
     .required-label::after { content: " *"; color: var(--brand-orange); }
+    .stock-initial-field[hidden] { display: none !important; }
     .admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     #adminPanel[hidden], #loginPanel[hidden] { display: none !important; }
     @media (max-width: 800px) {
       .admin-layout { grid-template-columns: 1fr; }
-      .admin-modes > :nth-child(3) { grid-column: 1 / -1; }
+      .admin-modes > :nth-child(5) { grid-column: 1 / -1; }
       .product-list { max-height: 40vh; }
     }
     @media (max-width: 575px) {
       .rate-history-item { align-items: flex-start; flex-direction: column; gap: 4px; }
       .rate-history-meta { text-align: left; }
+    }
+    @media (max-width: 640px) {
+      .inventory-table,
+      .inventory-table tbody { display: block; }
+      .inventory-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .inventory-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        background: var(--surface-elevated);
+      }
+      .inventory-table tbody td {
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      .inventory-table tbody td:first-child {
+        grid-column: 1 / -1;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .inventory-table tbody td:nth-child(2),
+      .inventory-table tbody td:nth-child(3) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+      }
+      .inventory-table tbody td:nth-child(2)::before,
+      .inventory-table tbody td:nth-child(3)::before {
+        grid-column: 1 / -1;
+        color: var(--text-muted);
+        font-size: .75rem;
+        font-weight: 700;
+      }
+      .inventory-table tbody td:nth-child(2)::before { content: "Disponibles"; }
+      .inventory-table tbody td:nth-child(3)::before { content: "Mínimo"; }
+      .inventory-table tbody td:nth-child(2) .inventory-stock-value { grid-column: 1 / -1; }
+      .inventory-table tbody td:nth-child(2) .badge { grid-column: 1 / -1; justify-self: start; }
+      .inventory-table tbody td:nth-child(3) .inventory-minimum-input {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+      }
+      .inventory-table tbody td:nth-child(4) { grid-column: 1 / -1; }
+      .inventory-save-button { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -295,7 +425,6 @@
     <section id="adminPanel" hidden aria-labelledby="adminTitle">
       <div class="admin-toolbar mb-4">
         <div>
-          <p class="text-primary fw-bold text-uppercase small mb-1">Administración de la página</p>
           <h1 id="adminTitle" class="h2 fw-bold mb-1">Panel de administración</h1>
         </div>
         <button id="logoutButton" class="btn btn-outline-secondary flex-shrink-0" type="button">
@@ -309,6 +438,13 @@
         </button>
         <button id="editProductsButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-pencil-square" aria-hidden="true"></i>Modificar producto
+        </button>
+        <button id="inventoryManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
+          <i class="bi bi-boxes" aria-hidden="true"></i>Inventario
+        </button>
+        <button id="ordersManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
+          <i class="bi bi-receipt" aria-hidden="true"></i>Pedidos
+          <span id="newOrdersCount" class="badge rounded-pill text-bg-danger" title="Pedidos nuevos sin ver" aria-live="polite" hidden>0</span>
         </button>
         <button id="rateSettingsButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-currency-exchange" aria-hidden="true"></i>Tasa USDT/VES
@@ -383,6 +519,11 @@
                   <option value="NO">Oculto</option>
                 </select>
               </div>
+              <div id="productInitialStockField" class="col-sm-6 stock-initial-field">
+                <label for="productInitialStock" class="form-label">Existencia inicial (unidades)</label>
+                <input id="productInitialStock" class="form-control" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric">
+                <div class="form-text">Para productos existentes, registra entradas o ajustes en Inventario.</div>
+              </div>
               <div class="col-12">
                 <label for="productImage" class="form-label">Foto del artículo</label>
                 <div id="photoPreview" class="photo-preview mb-2">
@@ -405,6 +546,77 @@
           </div>
         </section>
       </div>
+      <section id="inventoryManagementSection" class="panel p-3 p-md-4 mb-3" aria-labelledby="inventoryManagementTitle" hidden>
+        <div class="mb-3">
+          <h2 id="inventoryManagementTitle" class="h4 fw-bold mb-1">Inventario</h2>
+          <p class="text-muted small mb-0">Registra cambios de stock o consulta las existencias de tus artículos.</p>
+        </div>
+        <div id="inventoryStatus" class="alert d-none" role="status" aria-live="polite"></div>
+        <section class="inventory-operation-panel" aria-labelledby="inventoryMovementTitle">
+          <div class="inventory-section-heading">
+            <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+            <div>
+              <h3 id="inventoryMovementTitle" class="h6 fw-bold">Registrar entrada o ajuste</h3>
+              <p class="text-muted small mb-0">Usa + para sumar unidades o − para descontarlas. Escribe el motivo; las entradas atienden primero los pedidos confirmados que esperan stock.</p>
+            </div>
+          </div>
+          <form id="inventoryMovementForm" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+              <label for="movementProductCode" class="form-label">Artículo para ajustar</label>
+              <input id="movementProductCode" class="form-control" type="search" list="movementProductOptions" placeholder="Busca por código o nombre..." autocomplete="off" required aria-describedby="movementProductHelp">
+              <datalist id="movementProductOptions"></datalist>
+              <div id="movementProductHelp" class="form-text">Escribe parte del código o nombre y elige una sugerencia.</div>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="movementDelta" class="form-label">Cambio de unidades</label>
+              <input id="movementDelta" class="form-control" type="number" step="1" placeholder="+12 o -2" required>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="movementNote" class="form-label">Motivo del cambio</label>
+              <input id="movementNote" class="form-control" type="text" maxlength="240" placeholder="Ej. recepción de mercancía" required>
+            </div>
+            <div class="col-6 col-md-2">
+              <button id="saveMovementButton" class="btn btn-primary w-100" type="submit">Registrar cambio</button>
+            </div>
+          </form>
+        </section>
+        <section class="inventory-stock-panel" aria-labelledby="inventoryStockTitle">
+          <div class="inventory-section-heading">
+            <i class="bi bi-boxes" aria-hidden="true"></i>
+            <div>
+              <h3 id="inventoryStockTitle" class="h6 fw-bold">Consultar existencias y mínimos</h3>
+              <p class="text-muted small mb-0">Busca un artículo para revisar sus unidades disponibles o configurar el mínimo de reposición.</p>
+            </div>
+          </div>
+          <label for="inventorySearch" class="visually-hidden">Buscar existencias por código, nombre o marca</label>
+          <input id="inventorySearch" class="form-control mb-3" type="search" placeholder="Buscar existencias por código, nombre o marca..." autocomplete="off">
+          <div class="table-responsive">
+            <table class="table align-middle inventory-table mb-0">
+              <thead>
+                <tr><th>Artículo</th><th>Disponibles</th><th>Mínimo</th><th></th></tr>
+              </thead>
+              <tbody id="inventoryRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section aria-labelledby="inventoryHistoryTitle">
+          <h3 id="inventoryHistoryTitle" class="h6 fw-bold">Movimientos recientes</h3>
+          <div id="inventoryHistoryList" class="rate-history-list" aria-live="polite"></div>
+        </section>
+      </section>
+      <section id="ordersSection" class="panel p-3 p-md-4 mb-3" aria-labelledby="ordersTitle" hidden>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h2 id="ordersTitle" class="h4 fw-bold mb-1">Pedidos por confirmar</h2>
+            <p class="text-muted small mb-0">El stock se descuenta al confirmar. Si no alcanza, las unidades restantes quedan en backorder.</p>
+          </div>
+          <button id="refreshOrdersButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button">
+            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar
+          </button>
+        </div>
+        <div id="ordersStatus" class="alert d-none" role="status" aria-live="polite"></div>
+        <div id="ordersList" class="d-grid gap-3" aria-live="polite"></div>
+      </section>
       <section id="rateSection" class="panel rate-panel p-3 p-md-4" aria-labelledby="rateTitle" hidden>
         <div class="mb-4">
           <p class="text-primary fw-bold text-uppercase small mb-1">Configuración</p>

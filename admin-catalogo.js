@@ -6,6 +6,9 @@
   const MAX_IMAGE_DIMENSION = 1920;
   const MIN_IMAGE_DIMENSION = 320;
   const WEBP_QUALITY = 0.9;
+  const ORDER_NOTIFICATION_STORAGE_PREFIX = 'limza_orders_seen_v1:';
+  const ORDER_NOTIFICATION_POLL_INTERVAL = 30000;
+  const MAX_TRACKED_ORDER_IDS = 1000;
   const db = window.LimzaDB && window.LimzaDB.client;
   const byId = id => document.getElementById(id);
   const state = {
@@ -17,9 +20,18 @@
     busy: false,
     imageProcessing: false,
     rateBusy: false,
+    inventoryBusy: false,
+    ordersBusy: false,
+    movementProductCode: '',
     rateLoadVersion: 0,
     historyLoadVersion: 0,
-    mode: 'add'
+    mode: 'add',
+    orders: [],
+    orderNotificationKey: '',
+    orderNotificationInterval: null,
+    orderNotificationBusy: false,
+    orderNotificationVersion: 0,
+    orderNotificationErrorMessage: ''
   };
 
   if (!db) {
@@ -31,6 +43,8 @@
   byId('logoutButton').addEventListener('click', signOut);
   byId('addProductsButton').addEventListener('click', () => switchMode('add'));
   byId('editProductsButton').addEventListener('click', () => switchMode('edit'));
+  byId('inventoryManagementButton').addEventListener('click', () => switchMode('inventory'));
+  byId('ordersManagementButton').addEventListener('click', () => switchMode('orders'));
   byId('rateSettingsButton').addEventListener('click', () => switchMode('rate'));
   byId('newProductButton').addEventListener('click', () => switchMode('add'));
   byId('cancelEditButton').addEventListener('click', resetEditor);
@@ -41,6 +55,10 @@
   byId('productSearch').addEventListener('input', renderProducts);
   byId('productImage').addEventListener('change', selectImage);
   byId('removeImageButton').addEventListener('click', removeSelectedImage);
+  byId('movementProductCode').addEventListener('input', updateMovementProductSelection);
+  byId('inventoryMovementForm').addEventListener('submit', saveInventoryMovement);
+  byId('inventorySearch').addEventListener('input', renderInventoryProducts);
+  byId('refreshOrdersButton').addEventListener('click', loadOrders);
 
   db.auth.getSession().then(({ data, error }) => {
     if (error) throw error;
@@ -102,6 +120,7 @@
     byId('adminPanel').hidden = false;
     setLoginStatus('', false);
     await loadProducts();
+    await startOrderNotifications(user.id);
   }
 
   async function signOut() {
@@ -110,6 +129,7 @@
   }
 
   function showLogin() {
+    stopOrderNotifications();
     byId('adminPanel').hidden = true;
     byId('loginPanel').hidden = false;
   }
@@ -171,27 +191,529 @@
     });
   }
 
+  async function loadInventory() {
+    setInventoryBusy(true);
+    setInventoryStatus('Cargando inventario…', false);
+    try {
+      const { error: schemaError } = await db.from(TABLE).select('codigo, stock_actual, stock_minimo').limit(1);
+      if (schemaError) throw new Error('Aplica supabase-inventario.sql en Supabase antes de usar el inventario.');
+      if (!await loadProducts()) throw new Error('No se pudo actualizar la lista de artículos.');
+      await refreshInventoryData();
+      setInventoryStatus('', false);
+    } catch (error) {
+      setInventoryStatus(error.message || 'No se pudo cargar el inventario.', true);
+    } finally {
+      setInventoryBusy(false);
+    }
+  }
+
+  async function refreshInventoryData() {
+    populateInventoryProductOptions();
+    renderInventoryProducts();
+    const movements = await window.LimzaDB.obtenerMovimientosInventario(25);
+    renderInventoryHistory(movements);
+  }
+
+  function populateInventoryProductOptions() {
+    const suggestions = byId('movementProductOptions');
+    const selectedCode = state.movementProductCode;
+    suggestions.replaceChildren();
+    state.products.forEach(product => {
+      const option = document.createElement('option');
+      option.value = movementProductLabel(product);
+      suggestions.appendChild(option);
+    });
+    if (selectedCode) {
+      const selectedProduct = state.products.find(product => String(product.codigo) === selectedCode);
+      byId('movementProductCode').value = selectedProduct ? movementProductLabel(selectedProduct) : '';
+      if (!selectedProduct) state.movementProductCode = '';
+    }
+  }
+
+  function movementProductLabel(product) {
+    return `${String(product.codigo)} · ${String(product.producto || 'Sin descripción')}`;
+  }
+
+  function updateMovementProductSelection() {
+    const selectedLabel = byId('movementProductCode').value.trim();
+    const selectedProduct = state.products.find(product => movementProductLabel(product) === selectedLabel);
+    state.movementProductCode = selectedProduct ? String(selectedProduct.codigo) : '';
+  }
+
+  function renderInventoryProducts() {
+    const rows = byId('inventoryRows');
+    const query = byId('inventorySearch').value.trim().toLocaleLowerCase();
+    rows.replaceChildren();
+    const products = state.products.filter(product =>
+      [product.codigo, product.producto, product.marca]
+        .some(value => String(value || '').toLocaleLowerCase().includes(query))
+    );
+    if (!products.length) {
+      const row = document.createElement('tr');
+      const empty = document.createElement('td');
+      empty.colSpan = 4;
+      empty.className = 'text-muted text-center py-4';
+      empty.textContent = 'No hay artículos que coincidan.';
+      row.appendChild(empty);
+      rows.appendChild(row);
+      return;
+    }
+
+    products.forEach(product => {
+      const row = document.createElement('tr');
+      const productCell = document.createElement('td');
+      productCell.className = 'inventory-product-cell';
+      const name = document.createElement('span');
+      name.className = 'd-block fw-semibold';
+      name.textContent = String(product.producto || 'Sin descripción');
+      const code = document.createElement('small');
+      code.className = 'text-muted';
+      code.textContent = String(product.codigo || '');
+      productCell.append(name, code);
+
+      const stockCell = document.createElement('td');
+      stockCell.className = 'inventory-stock-cell';
+      const stockValue = document.createElement('span');
+      stockValue.className = 'inventory-stock-value';
+      const stock = Number(product.stock_actual);
+      stockValue.textContent = Number.isInteger(stock) && stock >= 0
+        ? `${stock} ${stock === 1 ? 'unidad' : 'unidades'}`
+        : 'Sin dato';
+      stockCell.appendChild(stockValue);
+      if (Number.isInteger(stock) && stock <= Number(product.stock_minimo || 0)) {
+        const warning = document.createElement('span');
+        warning.className = 'badge text-bg-warning ms-2';
+        warning.textContent = stock === 0 ? 'Agotado' : 'Bajo mínimo';
+        stockCell.appendChild(warning);
+      }
+
+      const minimumCell = document.createElement('td');
+      minimumCell.className = 'inventory-minimum-cell';
+      const minimumInput = document.createElement('input');
+      minimumInput.className = 'form-control form-control-sm inventory-minimum-input';
+      minimumInput.type = 'number';
+      minimumInput.min = '0';
+      minimumInput.step = '1';
+      minimumInput.value = String(Number(product.stock_minimo) || 0);
+      minimumInput.setAttribute('aria-label', `Stock mínimo de ${String(product.producto || product.codigo)}`);
+      minimumCell.appendChild(minimumInput);
+
+      const actionCell = document.createElement('td');
+      actionCell.className = 'inventory-action-cell';
+      const saveButton = document.createElement('button');
+      saveButton.className = 'btn btn-outline-primary btn-sm inventory-save-button';
+      saveButton.type = 'button';
+      saveButton.textContent = 'Guardar mínimo';
+      saveButton.addEventListener('click', () => saveStockMinimum(product, minimumInput, saveButton));
+      actionCell.appendChild(saveButton);
+      row.append(productCell, stockCell, minimumCell, actionCell);
+      rows.appendChild(row);
+    });
+  }
+
+  async function saveInventoryMovement(event) {
+    event.preventDefault();
+    if (state.inventoryBusy) return;
+    updateMovementProductSelection();
+    const code = state.movementProductCode;
+    const delta = Number(byId('movementDelta').value);
+    const note = byId('movementNote').value.trim();
+    if (!code || !Number.isSafeInteger(delta) || delta === 0 || !note) {
+      setInventoryStatus('Elige un artículo de las sugerencias, indica una cantidad entera distinta de cero y escribe el motivo.', true);
+      return;
+    }
+
+    setInventoryBusy(true);
+    setInventoryStatus('Registrando movimiento…', false);
+    try {
+      const result = await window.LimzaDB.registrarMovimientoInventario(code, delta, note);
+      const allocated = Number(result.backorders_asignados) || 0;
+      const action = delta > 0 ? `Se añadieron ${delta} unidades.` : `Se ajustó el stock en ${delta} unidades.`;
+      setInventoryStatus(
+        `${action} Disponibles: ${result.stock_actual}.${allocated ? ` ${allocated} unidades se asignaron a backorders FIFO.` : ''}`,
+        false
+      );
+      byId('inventoryMovementForm').reset();
+      state.movementProductCode = '';
+      const productLoaded = await loadProducts();
+      if (!productLoaded) throw new Error('El movimiento se guardó, pero no se pudo recargar la lista de artículos.');
+      await refreshInventoryData();
+    } catch (error) {
+      setInventoryStatus(error.message || 'No se pudo registrar el movimiento.', true);
+    } finally {
+      setInventoryBusy(false);
+    }
+  }
+
+  async function saveStockMinimum(product, input, button) {
+    if (state.inventoryBusy) return;
+    const minimum = Number(input.value);
+    if (!Number.isSafeInteger(minimum) || minimum < 0) {
+      setInventoryStatus('El stock mínimo debe ser un número entero igual o mayor que cero.', true);
+      input.focus();
+      return;
+    }
+    setInventoryBusy(true);
+    setInventoryStatus('Guardando stock mínimo…', false);
+    try {
+      const saved = await window.LimzaDB.actualizarStockMinimo(String(product.codigo), minimum);
+      product.stock_minimo = saved;
+      renderInventoryProducts();
+      setInventoryStatus(`Stock mínimo de ${String(product.codigo)} actualizado a ${saved} unidades.`, false);
+    } catch (error) {
+      setInventoryStatus(error.message || 'No se pudo guardar el stock mínimo.', true);
+      button.focus();
+    } finally {
+      setInventoryBusy(false);
+    }
+  }
+
+  function renderInventoryHistory(movements) {
+    const list = byId('inventoryHistoryList');
+    list.replaceChildren();
+    if (!movements.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted small mb-0';
+      empty.textContent = 'Sin movimientos por ahora.';
+      list.appendChild(empty);
+      return;
+    }
+    movements.forEach(movement => {
+      const item = document.createElement('article');
+      item.className = 'rate-history-item';
+      const amount = document.createElement('span');
+      amount.className = 'rate-history-values';
+      const delta = Number(movement.cantidad_delta);
+      amount.textContent = `${String(movement.codigo)} · ${delta > 0 ? '+' : ''}${delta} → ${Number(movement.stock_resultante)} disponibles`;
+      const meta = document.createElement('span');
+      meta.className = 'rate-history-meta';
+      const date = new Date(movement.creado_at);
+      const dateText = Number.isNaN(date.getTime())
+        ? 'Fecha no disponible'
+        : new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+      const type = String(movement.tipo || '').replace(/_/g, ' ');
+      meta.textContent = `${dateText} · ${type} · ${String(movement.nota || '')}`;
+      item.append(amount, meta);
+      list.appendChild(item);
+    });
+  }
+
+  async function loadOrders() {
+    if (state.ordersBusy) return;
+    setOrdersBusy(true);
+    setOrdersStatus('Cargando pedidos…', false);
+    try {
+      const { error: schemaError } = await db.from('pedidos').select('estado_inventario').limit(1);
+      if (schemaError) throw new Error('Aplica supabase-inventario.sql en Supabase antes de usar los pedidos.');
+      await refreshOrdersData();
+      setOrdersStatus('', false);
+    } catch (error) {
+      state.orders = [];
+      renderOrders();
+      setOrdersStatus(error.message || 'No se pudieron cargar los pedidos.', true);
+    } finally {
+      setOrdersBusy(false);
+    }
+  }
+
+  async function refreshOrdersData() {
+    state.orders = await window.LimzaDB.obtenerPedidosInventario(50);
+    renderOrders();
+    markOrdersSeen(state.orders.map(order => order.id));
+  }
+
+  async function startOrderNotifications(userId) {
+    stopOrderNotifications();
+    state.orderNotificationKey = `${ORDER_NOTIFICATION_STORAGE_PREFIX}${userId}`;
+    const version = state.orderNotificationVersion;
+    try {
+      const { error } = await db.from('pedidos').select('estado_inventario').limit(1);
+      if (error) throw new Error('Aplica supabase-inventario.sql en Supabase para activar el contador.');
+      await checkForNewOrders(version);
+      if (version !== state.orderNotificationVersion) return;
+      state.orderNotificationInterval = window.setInterval(() => {
+        checkForNewOrders(version).catch(reportOrderNotificationError);
+      }, ORDER_NOTIFICATION_POLL_INTERVAL);
+    } catch (error) {
+      if (version === state.orderNotificationVersion) reportOrderNotificationError(error);
+    }
+  }
+
+  async function checkForNewOrders(version) {
+    if (state.orderNotificationBusy || version !== state.orderNotificationVersion) return;
+    state.orderNotificationBusy = true;
+    try {
+      const currentIds = await window.LimzaDB.obtenerIdsPedidosInventario(500);
+      if (version !== state.orderNotificationVersion) return;
+
+      const saved = readOrderNotificationData();
+      let knownIds;
+      let unreadIds;
+      let newIds = [];
+      if (saved) {
+        const knownSet = new Set(saved.knownIds);
+        const currentSet = new Set(currentIds);
+        const unreadSet = new Set(saved.unreadIds.filter(id => currentSet.has(id)));
+        newIds = currentIds.filter(id => !knownSet.has(id));
+        newIds.forEach(id => unreadSet.add(id));
+        knownIds = [...new Set([...currentIds, ...saved.knownIds])].slice(0, MAX_TRACKED_ORDER_IDS);
+        unreadIds = [...unreadSet].slice(0, MAX_TRACKED_ORDER_IDS);
+      } else {
+        knownIds = currentIds;
+        unreadIds = currentIds;
+      }
+
+      writeOrderNotificationData({ knownIds, unreadIds });
+      if (version !== state.orderNotificationVersion) return;
+      updateNewOrdersBadge(unreadIds.length);
+      clearOrderNotificationError();
+
+      if (newIds.length && state.mode === 'orders' && !state.ordersBusy) {
+        await loadOrders();
+      }
+    } finally {
+      if (version === state.orderNotificationVersion) state.orderNotificationBusy = false;
+    }
+  }
+
+  function readOrderNotificationData() {
+    const value = window.localStorage.getItem(state.orderNotificationKey);
+    if (!value) return null;
+    const saved = JSON.parse(value);
+    if (!saved || !Array.isArray(saved.knownIds) || !Array.isArray(saved.unreadIds)) {
+      throw new Error('El registro local de pedidos nuevos no es válido.');
+    }
+    return {
+      knownIds: saved.knownIds.map(String),
+      unreadIds: saved.unreadIds.map(String)
+    };
+  }
+
+  function writeOrderNotificationData(data) {
+    window.localStorage.setItem(state.orderNotificationKey, JSON.stringify(data));
+  }
+
+  function markOrdersSeen(orderIds) {
+    if (!state.orderNotificationKey) return;
+    try {
+      const saved = readOrderNotificationData();
+      if (!saved) return;
+      const seenIds = new Set(orderIds.map(String));
+      const knownIds = [...new Set([...seenIds, ...saved.knownIds])].slice(0, MAX_TRACKED_ORDER_IDS);
+      const unreadIds = saved.unreadIds.filter(id => !seenIds.has(id));
+      writeOrderNotificationData({ knownIds, unreadIds });
+      updateNewOrdersBadge(unreadIds.length);
+    } catch (error) {
+      reportOrderNotificationError(error);
+    }
+  }
+
+  function updateNewOrdersBadge(count) {
+    const badge = byId('newOrdersCount');
+    const unreadCount = Math.max(0, Number(count) || 0);
+    badge.textContent = String(unreadCount);
+    badge.hidden = unreadCount === 0;
+    badge.setAttribute('aria-label', `${unreadCount} pedidos nuevos sin ver`);
+  }
+
+  function reportOrderNotificationError(error) {
+    const detail = error && error.message ? error.message : 'Error desconocido.';
+    state.orderNotificationErrorMessage = `No se pudo actualizar el contador de pedidos: ${detail}`;
+    console.error(state.orderNotificationErrorMessage);
+    showAdminStatus(state.orderNotificationErrorMessage, true);
+  }
+
+  function clearOrderNotificationError() {
+    if (!state.orderNotificationErrorMessage) return;
+    if (byId('adminStatus').textContent === state.orderNotificationErrorMessage) {
+      showAdminStatus('', false);
+    }
+    state.orderNotificationErrorMessage = '';
+  }
+
+  function stopOrderNotifications() {
+    state.orderNotificationVersion += 1;
+    if (state.orderNotificationInterval !== null) {
+      window.clearInterval(state.orderNotificationInterval);
+    }
+    state.orderNotificationInterval = null;
+    state.orderNotificationBusy = false;
+    state.orderNotificationKey = '';
+    state.orderNotificationErrorMessage = '';
+    updateNewOrdersBadge(0);
+  }
+
+  function renderOrders() {
+    const list = byId('ordersList');
+    list.replaceChildren();
+    if (!state.orders.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted text-center py-4 mb-0';
+      empty.textContent = 'No hay pedidos recientes.';
+      list.appendChild(empty);
+      return;
+    }
+
+    state.orders.forEach(order => {
+      const card = document.createElement('article');
+      card.className = 'order-admin-card';
+      const header = document.createElement('div');
+      header.className = 'd-flex justify-content-between align-items-start gap-2';
+      const title = document.createElement('h3');
+      title.className = 'h6 fw-bold mb-1';
+      title.textContent = `Pedido ${formatOrderNumber(order.id)}`;
+      const status = document.createElement('span');
+      status.className = `badge ${order.estado_inventario === 'Confirmado' ? 'text-bg-success' : order.estado_inventario === 'Cancelado' ? 'text-bg-secondary' : 'text-bg-warning'}`;
+      status.textContent = String(order.estado_inventario || 'Pendiente');
+      header.append(title, status);
+      card.appendChild(header);
+
+      const metadata = document.createElement('p');
+      metadata.className = 'small text-muted mb-3';
+      metadata.textContent = `${String(order.cliente || 'Cliente sin nombre')} · Vendedor: ${String(order.vendedor || 'N/D')} · $${Number(order.total_dolares || 0).toFixed(2)}`;
+      card.appendChild(metadata);
+
+      if (order.items.length) {
+        const lines = document.createElement('div');
+        lines.className = 'order-admin-lines';
+        order.items.forEach(line => {
+          const item = document.createElement('p');
+          item.className = 'small mb-1';
+          const requested = Number(line.cantidad_pedida) || 0;
+          const confirmed = Number(line.cantidad_confirmada) || 0;
+          const backorder = Number(line.cantidad_backorder) || 0;
+          const quantityText = order.estado_inventario === 'Confirmado'
+            ? `Solicitadas ${requested} · Confirmadas ${confirmed} · Backorder ${backorder}`
+            : order.estado_inventario === 'Cancelado'
+              ? `Solicitadas ${requested} · Pedido cancelado`
+              : `Solicitadas ${requested} · Aún sin reservar`;
+          item.textContent = `${String(line.nombre || '')} · COD ${String(line.codigo)} · ${quantityText}`;
+          lines.appendChild(item);
+        });
+        card.appendChild(lines);
+      } else {
+        const legacy = document.createElement('p');
+        legacy.className = 'small text-warning mb-3';
+        legacy.textContent = 'Pedido anterior al control de inventario; no contiene líneas estructuradas y no se puede confirmar automáticamente.';
+        card.appendChild(legacy);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'd-flex flex-wrap gap-2 mt-3';
+      if (order.estado_inventario === 'Pendiente' && order.items.length) {
+        const confirmButton = document.createElement('button');
+        confirmButton.className = 'btn btn-primary btn-sm';
+        confirmButton.type = 'button';
+        confirmButton.textContent = 'Confirmar pedido';
+        confirmButton.addEventListener('click', () => confirmOrder(order));
+        actions.appendChild(confirmButton);
+      }
+      if (order.estado_inventario === 'Pendiente' || order.estado_inventario === 'Confirmado') {
+        const cancelButton = document.createElement('button');
+        cancelButton.className = 'btn btn-outline-danger btn-sm';
+        cancelButton.type = 'button';
+        cancelButton.textContent = 'Cancelar';
+        cancelButton.addEventListener('click', () => cancelOrder(order));
+        actions.appendChild(cancelButton);
+      }
+      if (actions.childElementCount) card.appendChild(actions);
+      list.appendChild(card);
+    });
+  }
+
+  async function confirmOrder(order) {
+    if (state.ordersBusy || !window.confirm(`¿Confirmar ${formatOrderNumber(order.id)} y descontar las unidades disponibles?`)) return;
+    setOrdersBusy(true);
+    setOrdersStatus('Confirmando pedido…', false);
+    let confirmed = false;
+    try {
+      const result = await window.LimzaDB.confirmarPedidoInventario(order.id);
+      confirmed = true;
+      setOrdersStatus(
+        `Pedido confirmado: ${result.unidades_confirmadas} unidades asignadas y ${result.unidades_backorder} en backorder.`,
+        false
+      );
+      if (!await loadProducts()) throw new Error('No se pudo actualizar el catálogo después de confirmar.');
+      await refreshOrdersData();
+    } catch (error) {
+      setOrdersStatus(
+        `${confirmed ? 'Pedido confirmado, pero no se pudo actualizar la vista: ' : 'No se pudo confirmar el pedido: '}${error.message}`,
+        true
+      );
+    } finally {
+      setOrdersBusy(false);
+    }
+  }
+
+  async function cancelOrder(order) {
+    if (state.ordersBusy || !window.confirm(`¿Cancelar ${formatOrderNumber(order.id)} y devolver las unidades asignadas al inventario?`)) return;
+    setOrdersBusy(true);
+    setOrdersStatus('Cancelando pedido…', false);
+    let cancelled = false;
+    try {
+      await window.LimzaDB.cancelarPedidoInventario(order.id);
+      cancelled = true;
+      setOrdersStatus('Pedido cancelado; las unidades disponibles se liberaron y se asignaron por antigüedad a otros backorders.', false);
+      if (!await loadProducts()) throw new Error('No se pudo actualizar el catálogo después de cancelar.');
+      await refreshOrdersData();
+    } catch (error) {
+      setOrdersStatus(
+        `${cancelled ? 'Pedido cancelado, pero no se pudo actualizar la vista: ' : 'No se pudo cancelar el pedido: '}${error.message}`,
+        true
+      );
+    } finally {
+      setOrdersBusy(false);
+    }
+  }
+
+  function formatOrderNumber(id) {
+    const value = String(id);
+    return `ORD-${value.length < 4 ? value.padStart(4, '0') : value}`;
+  }
+
+  function setInventoryStatus(message, isError) {
+    const status = byId('inventoryStatus');
+    status.textContent = message;
+    status.className = `alert ${message ? (isError ? 'alert-danger' : 'alert-success') : 'd-none'}`;
+    status.hidden = !message;
+  }
+
+  function setOrdersStatus(message, isError) {
+    const status = byId('ordersStatus');
+    status.textContent = message;
+    status.className = `alert ${message ? (isError ? 'alert-danger' : 'alert-success') : 'd-none'}`;
+    status.hidden = !message;
+  }
+
   function switchMode(mode) {
-    if (state.busy || state.rateBusy || mode === state.mode) return;
+    if (state.busy || state.rateBusy || state.inventoryBusy || state.ordersBusy || mode === state.mode) return;
     if (mode === 'add' && state.selected) resetEditor();
     state.mode = mode;
     updateModeView();
     if (mode === 'rate') loadRate();
+    if (mode === 'inventory') loadInventory();
+    if (mode === 'orders') loadOrders();
   }
 
   function updateModeView() {
     const adding = state.mode === 'add';
     const editing = state.mode === 'edit';
+    const managingInventory = state.mode === 'inventory';
+    const managingOrders = state.mode === 'orders';
     const managingRate = state.mode === 'rate';
     const showEditor = adding || (editing && Boolean(state.selected));
     byId('addProductsButton').setAttribute('aria-pressed', String(adding));
     byId('editProductsButton').setAttribute('aria-pressed', String(editing));
+    byId('inventoryManagementButton').setAttribute('aria-pressed', String(managingInventory));
+    byId('ordersManagementButton').setAttribute('aria-pressed', String(managingOrders));
     byId('rateSettingsButton').setAttribute('aria-pressed', String(managingRate));
     byId('inventorySection').hidden = !editing;
-    byId('adminLayout').hidden = managingRate;
+    byId('adminLayout').hidden = managingRate || managingInventory || managingOrders;
     byId('adminLayout').classList.toggle('add-mode', adding);
     byId('editorContent').hidden = !showEditor;
     byId('editorEmptyState').hidden = !(editing && !state.selected);
+    byId('inventoryManagementSection').hidden = !managingInventory;
+    byId('ordersSection').hidden = !managingOrders;
     byId('rateSection').hidden = !managingRate;
   }
 
@@ -316,12 +838,31 @@
     state.rateBusy = busy;
     byId('rateInput').disabled = busy;
     byId('saveRateButton').disabled = busy;
-    byId('addProductsButton').disabled = busy;
-    byId('editProductsButton').disabled = busy;
-    byId('rateSettingsButton').disabled = busy;
+    updateBusyControls();
     byId('saveRateButton').innerHTML = busy
       ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando…'
       : '<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar tasa';
+  }
+
+  function setInventoryBusy(busy) {
+    state.inventoryBusy = busy;
+    updateBusyControls();
+    byId('inventoryMovementForm').querySelectorAll('input, select, button').forEach(field => {
+      field.disabled = busy;
+    });
+    byId('inventorySearch').disabled = busy;
+    byId('inventoryRows').querySelectorAll('input, button').forEach(field => {
+      field.disabled = busy;
+    });
+  }
+
+  function setOrdersBusy(busy) {
+    state.ordersBusy = busy;
+    updateBusyControls();
+    byId('refreshOrdersButton').disabled = busy;
+    byId('ordersList').querySelectorAll('button').forEach(button => {
+      button.disabled = busy;
+    });
   }
 
   function setRateStatus(message, isError) {
@@ -355,6 +896,7 @@
     byId('productListName').value = String(product.lista || 'MULTIMARCAS');
     byId('productOrder').value = product.orden === null || product.orden === undefined ? '' : String(product.orden);
     byId('productPublication').value = String(product.publicacion || 'SI').toUpperCase() === 'NO' ? 'NO' : 'SI';
+    byId('productInitialStockField').hidden = true;
     byId('productImage').value = '';
     displayPreview(product.imagen || '');
     byId('removeImageButton').hidden = !product.imagen;
@@ -370,6 +912,8 @@
     byId('productCode').readOnly = false;
     byId('productListName').value = 'MULTIMARCAS';
     byId('productPublication').value = 'SI';
+    byId('productInitialStock').value = '0';
+    byId('productInitialStockField').hidden = false;
     byId('editorTitle').textContent = 'Nuevo artículo';
     byId('deleteProductButton').hidden = true;
     byId('productImage').value = '';
@@ -540,8 +1084,14 @@
     const code = byId('productCode').value.trim();
     const name = byId('productName').value.trim();
     const price = Number(byId('productPrice').value);
+    const initialStock = Number(byId('productInitialStock').value);
     if (!code || !name || !Number.isFinite(price) || price < 0) {
       showAdminStatus('Completa el código, la descripción y un precio válido.', true);
+      return;
+    }
+    if (!state.selected && (!Number.isSafeInteger(initialStock) || initialStock < 0 || initialStock > 1000000)) {
+      showAdminStatus('La existencia inicial debe ser un número entero entre 0 y 1.000.000.', true);
+      byId('productInitialStock').focus();
       return;
     }
 
@@ -550,6 +1100,13 @@
     let oldImagePath = '';
     let cleanupWarning = '';
     try {
+      if (!state.selected) {
+        const { error: schemaError } = await db.from(TABLE).select('stock_actual').limit(1);
+        if (schemaError) {
+          throw new Error('Aplica supabase-inventario.sql en Supabase para asignar la existencia inicial al crear productos.');
+        }
+      }
+
       const oldImage = state.selected ? String(state.selected.imagen || '') : '';
       let imageUrl = state.removeImage ? '' : oldImage;
       oldImagePath = storagePathFromPublicUrl(oldImage);
@@ -580,6 +1137,7 @@
         publicacion: byId('productPublication').value,
         orden: byId('productOrder').value === '' ? null : Number(byId('productOrder').value)
       };
+      if (!state.selected) formData.stock_actual = initialStock;
       const request = state.selected
         ? db.from(TABLE).update(formData).eq('codigo', state.selected.codigo).select('codigo').single()
         : db.from(TABLE).insert([formData]);
@@ -662,21 +1220,37 @@
   }
 
   function updateBusyControls() {
-    const locked = state.busy || state.imageProcessing;
-    byId('addProductsButton').disabled = locked;
-    byId('editProductsButton').disabled = locked;
-    byId('rateSettingsButton').disabled = locked;
-    byId('productSearch').disabled = locked;
+    const modeLocked = state.busy || state.imageProcessing || state.rateBusy || state.inventoryBusy || state.ordersBusy;
+    const productLocked = state.busy || state.imageProcessing;
+    byId('addProductsButton').disabled = modeLocked;
+    byId('editProductsButton').disabled = modeLocked;
+    byId('inventoryManagementButton').disabled = modeLocked;
+    byId('ordersManagementButton').disabled = modeLocked;
+    byId('rateSettingsButton').disabled = modeLocked;
+    byId('productSearch').disabled = productLocked;
     byId('productList').querySelectorAll('button').forEach(button => {
-      button.disabled = locked;
+      button.disabled = productLocked;
     });
     byId('productForm').querySelectorAll('input, textarea, select').forEach(field => {
-      field.disabled = locked;
+      field.disabled = productLocked;
     });
-    byId('saveProductButton').disabled = locked;
-    byId('deleteProductButton').disabled = locked;
-    byId('newProductButton').disabled = locked;
-    byId('cancelEditButton').disabled = locked;
+    byId('saveProductButton').disabled = productLocked;
+    byId('deleteProductButton').disabled = productLocked;
+    byId('newProductButton').disabled = productLocked;
+    byId('cancelEditButton').disabled = productLocked;
+    byId('rateInput').disabled = state.rateBusy;
+    byId('saveRateButton').disabled = state.rateBusy;
+    byId('inventoryMovementForm').querySelectorAll('input, select, button').forEach(field => {
+      field.disabled = state.inventoryBusy;
+    });
+    byId('inventorySearch').disabled = state.inventoryBusy;
+    byId('inventoryRows').querySelectorAll('input, button').forEach(field => {
+      field.disabled = state.inventoryBusy;
+    });
+    byId('refreshOrdersButton').disabled = state.ordersBusy;
+    byId('ordersList').querySelectorAll('button').forEach(button => {
+      button.disabled = state.ordersBusy;
+    });
     byId('saveProductButton').innerHTML = state.busy
       ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando…'
       : state.imageProcessing

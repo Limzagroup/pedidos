@@ -40,6 +40,8 @@ window.LIMZA_CONFIG = {
     }
 
     const numOrden = Number(row.orden);
+    const stockActual = row.stock_actual == null ? null : Number(row.stock_actual);
+    const stockMinimo = row.stock_minimo == null ? null : Number(row.stock_minimo);
     return {
       _orden: Number.isFinite(numOrden) && numOrden > 0 ? numOrden : (Number.isFinite(Number(row.id)) ? Number(row.id) : indice),
       id: String(row.codigo),
@@ -51,6 +53,8 @@ window.LIMZA_CONFIG = {
       categoria: String(row.marca || "General").trim(),
       subcategoria: row.subcategoria === "GENERAL" ? "" : String(row.subcategoria || "").trim(),
       imagen: String(row.imagen || "").trim(),
+      stockActual: Number.isInteger(stockActual) && stockActual >= 0 ? stockActual : null,
+      stockMinimo: Number.isInteger(stockMinimo) && stockMinimo >= 0 ? stockMinimo : null,
       disponible: String(row.publicacion || "").trim().toUpperCase() === "SI"
     };
   }
@@ -86,23 +90,102 @@ window.LIMZA_CONFIG = {
       return { registrado: true, correo: correoValido, nombreOficial: encontrado.vendedor };
     },
     async guardarPedido(payload) {
-      const { data, error } = await db
-        .from("pedidos")
-        .insert([{
-          vendedor: payload.vendedor,
-          cliente: payload.cliente,
-          zona: payload.zona || "",
-          rif: payload.rif || "N/A",
-          comentario: payload.comentario || "",
-          detalle_productos: payload.resumenTexto,
-          total_dolares: Number(payload.totalDolares),
-          estado: "Pendiente"
-        }])
-        .select("id")
-        .single();
+      const { data, error } = await db.rpc("crear_pedido_con_items", {
+        p_vendedor: payload.vendedor,
+        p_cliente: payload.cliente,
+        p_zona: payload.zona || "",
+        p_rif: payload.rif || "N/A",
+        p_comentario: payload.comentario || "",
+        p_items: (payload.itemsDetalle || []).map(item => ({
+          codigo: item.codigo,
+          cantidad: item.cantidad
+        }))
+      });
       if (error) throw new Error("No se pudo guardar el pedido en Supabase: " + error.message);
-      const correlativo = "ORD-" + String(data.id).padStart(4, "0");
-      return { correlativo };
+      if (!data || !data.correlativo || !Array.isArray(data.itemsDetalle)) {
+        throw new Error("Supabase devolvió una respuesta incompleta al crear el pedido.");
+      }
+      return data;
+    },
+    async obtenerPedidosInventario(limite = 50) {
+      const cantidad = Math.max(1, Math.min(100, Math.floor(Number(limite) || 50)));
+      const { data: pedidos, error: pedidosError } = await db
+        .from("pedidos")
+        .select("id, vendedor, cliente, zona, rif, comentario, detalle_productos, total_dolares, estado, estado_inventario")
+        .order("id", { ascending: false })
+        .limit(cantidad);
+      if (pedidosError) throw new Error("No se pudieron cargar los pedidos: " + pedidosError.message);
+      if (!pedidos || !pedidos.length) return [];
+
+      const ids = pedidos.map(pedido => pedido.id);
+      const { data: lineas, error: lineasError } = await db
+        .from("pedido_items")
+        .select("id, pedido_id, codigo, nombre, categoria, empaque, cantidad_pedida, precio_unitario, cantidad_confirmada, cantidad_backorder")
+        .in("pedido_id", ids);
+      if (lineasError) throw new Error("No se pudieron cargar las líneas de pedido: " + lineasError.message);
+
+      return pedidos.map(pedido => ({
+        ...pedido,
+        items: (lineas || []).filter(item => String(item.pedido_id) === String(pedido.id))
+      }));
+    },
+    async obtenerIdsPedidosInventario(limite = 500) {
+      const cantidad = Math.max(1, Math.min(1000, Math.floor(Number(limite) || 500)));
+      const { data: pedidos, error: pedidosError } = await db
+        .from("pedidos")
+        .select("id")
+        .eq("estado_inventario", "Pendiente")
+        .order("id", { ascending: false })
+        .limit(cantidad);
+      if (pedidosError) throw new Error("No se pudieron comprobar los pedidos nuevos: " + pedidosError.message);
+      if (!pedidos || !pedidos.length) return [];
+
+      const ids = pedidos.map(pedido => pedido.id);
+      const { data: lineas, error: lineasError } = await db
+        .from("pedido_items")
+        .select("pedido_id")
+        .in("pedido_id", ids);
+      if (lineasError) throw new Error("No se pudieron comprobar las líneas de los pedidos nuevos: " + lineasError.message);
+
+      const idsConLineas = new Set((lineas || []).map(linea => String(linea.pedido_id)));
+      return ids.map(String).filter(id => idsConLineas.has(id));
+    },
+    async obtenerMovimientosInventario(limite = 30) {
+      const cantidad = Math.max(1, Math.min(100, Math.floor(Number(limite) || 30)));
+      const { data, error } = await db
+        .from("movimientos_inventario")
+        .select("id, codigo, tipo, cantidad_delta, stock_resultante, pedido_id, nota, creado_at")
+        .order("creado_at", { ascending: false })
+        .limit(cantidad);
+      if (error) throw new Error("No se pudo cargar el historial de inventario: " + error.message);
+      return data || [];
+    },
+    async registrarMovimientoInventario(codigo, cantidadDelta, nota) {
+      const { data, error } = await db.rpc("registrar_movimiento_inventario", {
+        p_codigo: codigo,
+        p_cantidad_delta: cantidadDelta,
+        p_nota: nota
+      });
+      if (error) throw new Error("No se pudo registrar el movimiento de inventario: " + error.message);
+      return data;
+    },
+    async actualizarStockMinimo(codigo, stockMinimo) {
+      const { data, error } = await db.rpc("actualizar_stock_minimo", {
+        p_codigo: codigo,
+        p_stock_minimo: stockMinimo
+      });
+      if (error) throw new Error("No se pudo actualizar el stock mínimo: " + error.message);
+      return data;
+    },
+    async confirmarPedidoInventario(pedidoId) {
+      const { data, error } = await db.rpc("confirmar_pedido_inventario", { p_pedido_id: String(pedidoId) });
+      if (error) throw new Error("No se pudo confirmar el pedido: " + error.message);
+      return data;
+    },
+    async cancelarPedidoInventario(pedidoId) {
+      const { data, error } = await db.rpc("cancelar_pedido_inventario", { p_pedido_id: String(pedidoId) });
+      if (error) throw new Error("No se pudo cancelar el pedido: " + error.message);
+      return data;
     },
     async obtenerTasaUsdt() {
       const { data, error } = await db

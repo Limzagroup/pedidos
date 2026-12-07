@@ -453,6 +453,17 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         const id = claveProducto(prod);
         const itemEnCarrito = carrito[id];
         const cant = itemEnCarrito ? itemEnCarrito.cantidad : 0;
+        const stockActual = Number.isInteger(prod.stockActual) ? prod.stockActual : null;
+        const stockTexto = stockActual === null
+          ? 'Stock no sincronizado'
+          : stockActual === 0
+            ? '0 disponibles · Bajo pedido'
+            : `${stockActual} disponibles`;
+        const stockClase = stockActual === null
+          ? 'text-bg-secondary'
+          : stockActual === 0
+            ? 'text-bg-warning'
+            : 'text-bg-success';
         let clasesExtras = '';
         if (cant > 0) clasesExtras += 'in-cart ';
         if (!prod.disponible) clasesExtras += 'out-of-stock';
@@ -467,6 +478,9 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
               </div>
             </div>
             <div class="fw-bold fs-6 mb-3 text-dark lh-sm">${prod.nombre}${prod.empaque ? ` (${prod.empaque})` : ''}</div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <span class="badge rounded-pill ${stockClase}">${stockTexto}</span>
+            </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
               <span class="price-tag">$${prod.precio.toFixed(2)} <span class="visually-hidden">por unidad</span></span>
               <div id="ctrl-${id}">
@@ -721,7 +735,12 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         nombre.textContent = `${item.nombre}${item.empaque ? ` (${item.empaque})` : ''}`;
         const metadatos = document.createElement('div');
         metadatos.className = 'order-summary-meta';
-        metadatos.textContent = `${item.categoria || 'General'}, COD ${item.codigo || 'N/A'}, $${Number(item.precio).toFixed(2)} c/u`;
+        const disponibilidad = Number.isInteger(item.stockActual)
+          ? item.cantidad > item.stockActual
+            ? `${item.stockActual} disponibles al consultar; ${item.cantidad - item.stockActual} bajo pedido`
+            : `${item.stockActual} disponibles al consultar`
+          : 'Disponibilidad pendiente de confirmar';
+        metadatos.textContent = `${item.categoria || 'General'}, COD ${item.codigo || 'N/A'}, $${Number(item.precio).toFixed(2)} c/u · ${disponibilidad}`;
         const precio = document.createElement('span');
         precio.className = 'order-summary-subtotal';
         precio.textContent = `$${subtotal.toFixed(2)}`;
@@ -1007,8 +1026,6 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Enviando pedido...';
       document.getElementById('formularioPedido').setAttribute('aria-busy', 'true');
       const items = obtenerItemsCarrito();
-      const resumenTexto = items.map(i => `${i.cantidad}x [${i.categoria || 'General'} - COD ${i.codigo}] ${i.nombre}${i.empaque ? ` (${i.empaque})` : ''} ($${(i.precio * i.cantidad).toFixed(2)})`).join("\n");
-      const total = items.reduce((acc, i) => acc + (i.precio * i.cantidad), 0);
       const itemsDetalle = items.map(i => ({codigo: i.codigo, nombre: i.nombre, categoria: i.categoria, empaque: i.empaque, cantidad: i.cantidad, precio: i.precio}));
       const rifVal = document.getElementById('clienteRif').value.trim().toUpperCase();
       const payload = {
@@ -1017,9 +1034,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         zona: document.getElementById('zonaPedido').value.trim(),
         rif: rifVal !== '' ? rifVal : 'N/A',
         comentario: document.getElementById('comentarioPedido').value.trim(),
-        resumenTexto: resumenTexto,
         itemsDetalle: itemsDetalle,
-        totalDolares: total.toFixed(2)
       };
       function restaurarBotonEnvio() {
         btn.innerHTML = '<i class="bi bi-send-check me-2"></i>Enviar Pedido';
@@ -1032,7 +1047,8 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
           if (!infoVendedor.registrado) {
             throw new Error('El vendedor no está registrado o está inactivo.');
           }
-          const { correlativo } = await window.LimzaDB.guardarPedido(payload);
+          const pedidoCreado = await window.LimzaDB.guardarPedido(payload);
+          const { correlativo } = pedidoCreado;
 
           let estadoCopiaVendedor = infoVendedor.correo ? 'fallo' : 'no_encontrado';
           const urlScriptCorreo = window.LIMZA_CONFIG && window.LIMZA_CONFIG.APPS_SCRIPT_CORREO_URL;
@@ -1052,8 +1068,8 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
                   zona: payload.zona || '',
                   rif: payload.rif,
                   comentario: payload.comentario || '',
-                  itemsDetalle: payload.itemsDetalle,
-                  totalDolares: payload.totalDolares
+                  itemsDetalle: pedidoCreado.itemsDetalle,
+                  totalDolares: Number(pedidoCreado.totalDolares).toFixed(2)
                 })
               });
               const resJson = await respCorreo.json();
@@ -1072,8 +1088,8 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
               ? 'No se pudo enviar la copia al vendedor.'
               : 'El vendedor no tiene un correo registrado.';
           mostrarAlertaPersonalizada(
-            `¡Orden ${correlativo} completada!`,
-            `Tu pedido ha sido registrado en LIMZA GROUP. ${mensajeComprobanteVendedor}`,
+            `¡Pedido ${correlativo} recibido!`,
+            `Tu pedido quedó pendiente de confirmación. El inventario se descontará al confirmarlo. ${mensajeComprobanteVendedor}`,
             'exito'
           );
           carrito = {};
