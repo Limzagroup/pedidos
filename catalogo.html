@@ -507,7 +507,10 @@
     }
 
     function iniciarCatalogo() {
-      getById('buscador').addEventListener('input', filtrarCatalogo);
+      const buscador = getById('buscador');
+      const searchWrapper = getById('searchWrapper');
+      buscador.addEventListener('input', filtrarCatalogo);
+      buscador.addEventListener('focus', () => searchWrapper.classList.remove('hidden'));
       getById('btnLimpiarBuscador').addEventListener('click', limpiarBusqueda);
       window.addEventListener('resize', () => {
         document.querySelectorAll('.paint-swatches').forEach(swatches => {
@@ -517,9 +520,11 @@
       let ultimoDesplazamiento = window.pageYOffset || document.documentElement.scrollTop;
       window.addEventListener('scroll', () => {
         const desplazamiento = window.pageYOffset || document.documentElement.scrollTop;
-        getById('searchWrapper').classList.toggle(
+        searchWrapper.classList.toggle(
           'hidden',
-          desplazamiento > ultimoDesplazamiento && desplazamiento > 10
+          document.activeElement !== buscador &&
+          desplazamiento > ultimoDesplazamiento &&
+          desplazamiento > 10
         );
         ultimoDesplazamiento = Math.max(0, desplazamiento);
       }, { passive: true });
