@@ -17,6 +17,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
     let vendedorValidado = null;
     let estadoValidacionVendedor = '';
     let posicionScrollAntesDeBuscar = null;
+    let temporizadorFiltroCatalogo = null;
     let modalInstance = null;
     let modalConfirmarBorradoInstance = null;
     let modalAlertaInstance = null;
@@ -407,10 +408,22 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       } else {
         btnLimpiar.classList.add('d-none');
       }
-      filtrarCatalogo();
+      programarFiltradoCatalogo(!q.trim());
       if (!q.trim() && posicionScrollAntesDeBuscar !== null) {
         restaurarPosicionAntesDeBuscar();
       }
+    }
+    function programarFiltradoCatalogo(inmediato = false) {
+      window.clearTimeout(temporizadorFiltroCatalogo);
+      if (inmediato) {
+        temporizadorFiltroCatalogo = null;
+        filtrarCatalogo();
+        return;
+      }
+      temporizadorFiltroCatalogo = window.setTimeout(() => {
+        temporizadorFiltroCatalogo = null;
+        filtrarCatalogo();
+      }, 120);
     }
     function restaurarPosicionAntesDeBuscar() {
       const posicion = posicionScrollAntesDeBuscar;
@@ -419,6 +432,8 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       requestAnimationFrame(() => window.scrollTo(0, posicion));
     }
     function limpiarBuscadorManualmente() {
+      window.clearTimeout(temporizadorFiltroCatalogo);
+      temporizadorFiltroCatalogo = null;
       document.getElementById('buscador').value = '';
       document.getElementById('btnLimpiarBuscador').classList.add('d-none');
       filtrarCatalogo();

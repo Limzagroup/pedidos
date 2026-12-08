@@ -518,6 +518,7 @@
     const getById = id => document.getElementById(id);
     const { esProductoValido } = window.LimzaCatalogUtils;
     let productos = [];
+    let temporizadorFiltradoCatalogo = null;
 
     document.addEventListener('DOMContentLoaded', iniciarCatalogo);
 
@@ -530,7 +531,7 @@
     function iniciarCatalogo() {
       const buscador = getById('buscador');
       const searchWrapper = getById('searchWrapper');
-      buscador.addEventListener('input', filtrarCatalogo);
+      buscador.addEventListener('input', programarFiltradoCatalogo);
       buscador.addEventListener('focus', () => searchWrapper.classList.remove('hidden'));
       getById('btnLimpiarBuscador').addEventListener('click', limpiarBusqueda);
       window.addEventListener('resize', () => {
@@ -610,7 +611,24 @@
       renderizarProductos(resultados);
     }
 
+    function programarFiltradoCatalogo() {
+      const buscador = getById('buscador');
+      getById('btnLimpiarBuscador').classList.toggle('d-none', !buscador.value);
+      window.clearTimeout(temporizadorFiltradoCatalogo);
+      temporizadorFiltradoCatalogo = null;
+      if (!buscador.value.trim()) {
+        filtrarCatalogo();
+        return;
+      }
+      temporizadorFiltradoCatalogo = window.setTimeout(() => {
+        temporizadorFiltradoCatalogo = null;
+        filtrarCatalogo();
+      }, 120);
+    }
+
     function limpiarBusqueda() {
+      window.clearTimeout(temporizadorFiltradoCatalogo);
+      temporizadorFiltradoCatalogo = null;
       getById('buscador').value = '';
       filtrarCatalogo();
       getById('buscador').focus();
