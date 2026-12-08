@@ -518,6 +518,7 @@
     const getById = id => document.getElementById(id);
     const { esProductoValido } = window.LimzaCatalogUtils;
     let productos = [];
+    let indiceBusquedaProductos = [];
     let temporizadorFiltradoCatalogo = null;
 
     document.addEventListener('DOMContentLoaded', iniciarCatalogo);
@@ -531,17 +532,27 @@
     function iniciarCatalogo() {
       const buscador = getById('buscador');
       const searchWrapper = getById('searchWrapper');
+      let ultimoDesplazamiento = window.pageYOffset || document.documentElement.scrollTop;
       buscador.addEventListener('input', programarFiltradoCatalogo);
       buscador.addEventListener('focus', () => searchWrapper.classList.remove('hidden'));
+      buscador.addEventListener('blur', event => {
+        if (event.relatedTarget && searchWrapper.contains(event.relatedTarget)) return;
+        ultimoDesplazamiento = window.pageYOffset || document.documentElement.scrollTop;
+        searchWrapper.classList.toggle('hidden', ultimoDesplazamiento > 10);
+      });
       getById('btnLimpiarBuscador').addEventListener('click', limpiarBusqueda);
       window.addEventListener('resize', () => {
         document.querySelectorAll('.paint-swatches').forEach(swatches => {
           swatches.dispatchEvent(new Event('scroll'));
         });
       }, { passive: true });
-      let ultimoDesplazamiento = window.pageYOffset || document.documentElement.scrollTop;
       window.addEventListener('scroll', () => {
         const desplazamiento = window.pageYOffset || document.documentElement.scrollTop;
+        if (document.activeElement === buscador) {
+          searchWrapper.classList.remove('hidden');
+          ultimoDesplazamiento = Math.max(0, desplazamiento);
+          return;
+        }
         searchWrapper.classList.toggle(
           'hidden',
           desplazamiento > ultimoDesplazamiento &&
@@ -556,6 +567,7 @@
       const cache = leerCache();
       if (cache) {
         productos = cache;
+        reconstruirIndiceBusqueda();
         renderizarCatalogo();
       }
 
@@ -565,6 +577,7 @@
         if (!lista.length) throw new Error('El catálogo no contiene productos publicados.');
         const cambio = !cache || JSON.stringify(lista) !== JSON.stringify(cache);
         productos = lista;
+        reconstruirIndiceBusqueda();
         guardarCache(lista);
         if (cambio) renderizarCatalogo();
       } catch (error) {
@@ -595,19 +608,53 @@
       } catch (error) {}
     }
 
+    function normalizarCriterioBusqueda(texto) {
+      return String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function reconstruirIndiceBusqueda() {
+      indiceBusquedaProductos = productos.map(producto => ({
+        producto,
+        texto: normalizarCriterioBusqueda([
+          producto.codigo,
+          producto.nombre,
+          producto.empaque,
+          producto.categoria,
+          producto.subcategoria,
+          producto.lista
+        ].join(' '))
+      }));
+    }
+
     function filtrarCatalogo() {
-      const consulta = getById('buscador').value.trim().toLocaleLowerCase();
+      const entrada = getById('buscador').value.trim();
       getById('btnLimpiarBuscador').classList.toggle('d-none', !getById('buscador').value);
-      const exactos = consulta
-        ? productos.filter(producto => String(producto.codigo || '').trim().toLocaleLowerCase() === consulta)
-        : [];
-      const resultados = exactos.length
-        ? exactos
-        : productos.filter(producto =>
-          String(producto.codigo || '').toLocaleLowerCase().includes(consulta) ||
-          String(producto.nombre || '').toLocaleLowerCase().includes(consulta) ||
-          String(producto.categoria || '').toLocaleLowerCase().includes(consulta)
-        );
+      let resultados;
+      if (entrada.includes('*')) {
+        const criterios = entrada.split('*').map(normalizarCriterioBusqueda).filter(Boolean);
+        resultados = criterios.length
+          ? indiceBusquedaProductos
+            .filter(item => criterios.every(criterio => item.texto.includes(criterio)))
+            .map(item => item.producto)
+          : productos;
+      } else {
+        const consulta = entrada.toLocaleLowerCase();
+        const exactos = consulta
+          ? productos.filter(producto => String(producto.codigo || '').trim().toLocaleLowerCase() === consulta)
+          : [];
+        resultados = exactos.length
+          ? exactos
+          : productos.filter(producto =>
+            String(producto.codigo || '').toLocaleLowerCase().includes(consulta) ||
+            String(producto.nombre || '').toLocaleLowerCase().includes(consulta) ||
+            String(producto.categoria || '').toLocaleLowerCase().includes(consulta)
+          );
+      }
       renderizarProductos(resultados);
     }
 

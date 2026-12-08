@@ -3,6 +3,7 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
     const CACHE_CARRITO_LOCAL_KEY = 'limza-pedido-carrito-v1';
     const TIMEOUT_CATALOGO_MS = 10000;
     let catalogo = [];
+    let indiceBusquedaCatalogo = [];
     const catalogoPorClave = new Map();
     let catalogoCacheCargado = false;
     let catalogoRenderizado = false;
@@ -80,9 +81,21 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       let lastScrollTop = 0;
       const searchWrapper = getById('searchWrapper');
       if (searchWrapper) {
+        const buscador = getById('buscador');
+        buscador.addEventListener('focus', () => {
+          searchWrapper.classList.remove('hidden');
+        });
+        buscador.addEventListener('blur', event => {
+          if (event.relatedTarget && searchWrapper.contains(event.relatedTarget)) return;
+          const currentScroll = window.pageYOffset || document.documentElement.scrollTop;
+          lastScrollTop = currentScroll <= 0 ? 0 : currentScroll;
+          searchWrapper.classList.toggle('hidden', currentScroll > 10);
+        });
         window.addEventListener('scroll', function() {
           const currentScroll = window.pageYOffset || document.documentElement.scrollTop;
-          if (currentScroll > lastScrollTop && currentScroll > 10) {
+          if (document.activeElement === buscador) {
+            searchWrapper.classList.remove('hidden');
+          } else if (currentScroll > lastScrollTop && currentScroll > 10) {
             searchWrapper.classList.add('hidden');
           } else {
             searchWrapper.classList.remove('hidden');
@@ -371,8 +384,27 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
         console.warn('No se pudo guardar el catálogo localmente:', err);
       }
     }
+    function normalizarCriterioBusqueda(texto) {
+      return String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
     function renderizarCatalogo(datos) {
       catalogo = Array.isArray(datos) ? datos : [];
+      indiceBusquedaCatalogo = catalogo.map(producto => ({
+        producto,
+        texto: normalizarCriterioBusqueda([
+          producto.codigo,
+          producto.nombre,
+          producto.empaque,
+          producto.categoria,
+          producto.subcategoria,
+          producto.lista
+        ].join(' '))
+      }));
       catalogoPorClave.clear();
       catalogo.forEach(producto => {
         const clave = claveProducto(producto);
@@ -441,25 +473,36 @@ const URL_API_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbwVvAAODNFh
       document.getElementById('buscador').focus();
     }
     function filtrarCatalogo() {
-      const q = document.getElementById('buscador').value.toLowerCase().trim();
+      const entrada = document.getElementById('buscador').value.trim();
       const contenedor = document.getElementById('contenedorProductos');
       contenedor.innerHTML = '';
       const tarjetas = document.createDocumentFragment();
-      const coincidenciasCodigoExacto = q
-        ? catalogo.filter(p => String(p.codigo || '').trim().toLowerCase() === q)
-        : [];
-      const marcaCoincidente = q && catalogo.some(p =>
-        String(p.categoria || '').trim().toLowerCase() === q
-      );
-      const filtrados = coincidenciasCodigoExacto.length
-        ? coincidenciasCodigoExacto
-        : catalogo.filter(p => {
-          const marca = String(p.categoria || '').trim().toLowerCase();
-          if (marcaCoincidente) return marca === q;
-          return String(p.nombre || '').toLowerCase().includes(q) ||
-            String(p.codigo || '').toLowerCase().includes(q) ||
-            marca.includes(q);
-        });
+      let filtrados;
+      if (entrada.includes('*')) {
+        const criterios = entrada.split('*').map(normalizarCriterioBusqueda).filter(Boolean);
+        filtrados = criterios.length
+          ? indiceBusquedaCatalogo
+            .filter(item => criterios.every(criterio => item.texto.includes(criterio)))
+            .map(item => item.producto)
+          : catalogo;
+      } else {
+        const q = entrada.toLowerCase();
+        const coincidenciasCodigoExacto = q
+          ? catalogo.filter(p => String(p.codigo || '').trim().toLowerCase() === q)
+          : [];
+        const marcaCoincidente = q && catalogo.some(p =>
+          String(p.categoria || '').trim().toLowerCase() === q
+        );
+        filtrados = coincidenciasCodigoExacto.length
+          ? coincidenciasCodigoExacto
+          : catalogo.filter(p => {
+            const marca = String(p.categoria || '').trim().toLowerCase();
+            if (marcaCoincidente) return marca === q;
+            return String(p.nombre || '').toLowerCase().includes(q) ||
+              String(p.codigo || '').toLowerCase().includes(q) ||
+              marca.includes(q);
+          });
+      }
       if (filtrados.length === 0) {
         contenedor.innerHTML = '<div class="col-12 text-center text-muted py-5">No se encontraron productos coincidentes.</div>';
         return;
