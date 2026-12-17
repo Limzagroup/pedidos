@@ -65,6 +65,11 @@ body.light-mode #guiasSection #estadoGuias.error {
   min-height: 44px;
   padding-right: 48px;
 }
+#guiasSection #nombreCliente:disabled {
+  background-color: var(--surface-elevated);
+  color: var(--text-muted);
+  opacity: 1;
+}
 #guiasSection .outlined-field textarea.form-control {
   min-height: 82px;
   resize: vertical;
@@ -93,6 +98,10 @@ body.light-mode #guiasSection #estadoGuias.error {
 #guiasSection .clear-field:focus-visible {
   background: var(--surface-elevated);
   color: var(--brand-orange);
+}
+#guiasSection #direccionCliente + .clear-field {
+  top: 26px;
+  bottom: auto;
 }
 #guiasSection #campoSeleccionCliente:focus-within {
   z-index: 1;
@@ -160,12 +169,30 @@ body.light-mode #guiasSection #estadoGuias.error {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-color: var(--border-color);
+  border-color: var(--text-muted);
   color: var(--text-main);
   white-space: nowrap;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+#guiasSection #seleccionarCarpetaPdf:hover,
+#guiasSection #seleccionarCarpetaPdf:focus-visible {
+  border-color: var(--brand-orange);
+  background-color: var(--brand-orange-light);
+  color: var(--text-main);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, .2);
 }
 #guiasSection #seleccionarCarpetaPdf .bi {
   color: var(--brand-orange);
+}
+@media (min-width: 768px) {
+  #guiasSection #btnGenerarGuias {
+    min-width: 220px;
+  }
+}
+@media (max-width: 767.98px) {
+  #guiasSection #btnGenerarGuias {
+    width: 100%;
+  }
 }
 #guiasSection #estadoGuias {
   min-height: 1.25rem;
