@@ -8,13 +8,14 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
     const botonGenerarGuias = document.getElementById('btnGenerarGuias');
     const estadoGuias = document.getElementById('estadoGuias');
     const estadoSesionGuias = document.getElementById('estadoSesionGuias');
+    const tarjetaEstadoSesionGuias = estadoSesionGuias.closest('.session-status-card');
     const seleccionarCarpetaPdf = document.getElementById('seleccionarCarpetaPdf');
     const textoBotonCarpetaPdf = document.getElementById('textoBotonCarpetaPdf');
     const estadoCarpetaPdf = document.getElementById('estadoCarpetaPdf');
     const nombreClienteInput = document.getElementById('nombreCliente');
     const sugerenciasClientes = document.getElementById('sugerenciasClientes');
     const numeroGuiaInput = document.getElementById('numeroGuia');
-    const numeroGuiaInicial = 540;
+    const numeroGuiaInicial = 645;
     const pdfError = 'No se pudo generar el PDF. Recarga la página e inténtalo de nuevo.';
     const modoPruebaLocalGuias = ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
       new URLSearchParams(window.location.search).get('localGuideTest') === '1';
@@ -197,6 +198,7 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
     function mostrarEstadoSesionGuias(mensaje, error = false) {
       estadoSesionGuias.textContent = mensaje;
       estadoSesionGuias.className = `session-status${error ? ' error' : ''}`;
+      tarjetaEstadoSesionGuias.classList.toggle('error', error);
     }
 
     async function cargarClientesGuias(accessToken) {
@@ -237,8 +239,6 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
         console.error('Error al cargar clientes para las guías:', error);
         correlativoDisponible = false;
         mostrarEstadoSesionGuias(error.message || 'No se pudieron cargar los clientes. Inténtalo de nuevo.', true);
-        estadoGuias.textContent = 'No se pudo consultar el correlativo compartido de las guías. Inténtalo de nuevo.';
-        estadoGuias.className = 'status-message mt-3 mb-1 error';
         return false;
       }
     }

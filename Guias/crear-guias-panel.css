@@ -28,18 +28,60 @@
   font-size: 1.15rem;
 }
 #guiasSection .session-status-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 22px;
   padding: 12px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background: var(--surface-elevated);
+  border: 1px solid rgba(14, 165, 233, .26);
+  border-left: 4px solid #0ea5e9;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, .08);
+  cursor: default;
+}
+#guiasSection .session-status-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #0284c7;
+  font-size: 1.1rem;
+}
+#guiasSection .session-status-content {
+  min-width: 0;
+}
+#guiasSection .session-status-label {
+  display: block;
+  margin-bottom: 2px;
+  color: #0369a1;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
 #guiasSection .session-status {
   margin: 0 !important;
   color: var(--text-muted);
   font-size: .9rem;
 }
+#guiasSection .session-status-card.error {
+  border-color: rgba(239, 68, 68, .28);
+  border-left-color: #ef4444;
+  background: rgba(239, 68, 68, .08);
+}
+#guiasSection .session-status-card.error .session-status-icon,
+#guiasSection .session-status-card.error .session-status-label {
+  color: #b91c1c;
+}
 #guiasSection .session-status.error {
+  color: #fca5a5;
+}
+body:not(.light-mode) #guiasSection .session-status-icon {
+  color: #38bdf8;
+}
+body:not(.light-mode) #guiasSection .session-status-label {
+  color: #7dd3fc;
+}
+body:not(.light-mode) #guiasSection .session-status-card.error .session-status-icon,
+body:not(.light-mode) #guiasSection .session-status-card.error .session-status-label {
   color: #fca5a5;
 }
 body.light-mode #guiasSection .session-status.error,
