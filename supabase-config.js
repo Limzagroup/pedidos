@@ -152,6 +152,27 @@ window.LIMZA_CONFIG = {
       const idsConLineas = new Set((lineas || []).map(linea => String(linea.pedido_id)));
       return ids.map(String).filter(id => idsConLineas.has(id));
     },
+    async obtenerIdsPedidosLeidos(pedidoIds) {
+      const ids = [...new Set((pedidoIds || []).map(id => String(id).trim()).filter(Boolean))];
+      if (!ids.length) return [];
+      const { data, error } = await db
+        .from("pedidos_notificaciones_leidas")
+        .select("pedido_id")
+        .in("pedido_id", ids);
+      if (error) throw new Error("No se pudieron consultar las notificaciones leídas: " + error.message);
+      return (data || []).map(row => String(row.pedido_id));
+    },
+    async marcarPedidosLeidos(pedidoIds) {
+      const ids = [...new Set((pedidoIds || []).map(id => String(id).trim()).filter(Boolean))];
+      if (!ids.length) return;
+      const { error } = await db
+        .from("pedidos_notificaciones_leidas")
+        .upsert(
+          ids.map(pedido_id => ({ pedido_id })),
+          { onConflict: "pedido_id", ignoreDuplicates: true }
+        );
+      if (error) throw new Error("No se pudieron marcar los pedidos como leídos: " + error.message);
+    },
     async obtenerMovimientosInventario(limite = 30) {
       const cantidad = Math.max(1, Math.min(100, Math.floor(Number(limite) || 30)));
       const { data, error } = await db

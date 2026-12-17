@@ -210,6 +210,7 @@
       font-size: 0.84rem;
       font-weight: 700;
       white-space: nowrap;
+      text-decoration: none;
       scroll-snap-align: start;
       transition: border-color .18s ease, color .18s ease, background-color .18s ease;
     }
@@ -591,7 +592,7 @@
     }
     .low-stock-alert-card {
       display: grid;
-      grid-template-columns: 40px minmax(0, 1fr) auto;
+      grid-template-columns: 40px minmax(0, 1fr) auto 32px;
       align-items: start;
       gap: 14px;
       padding: 16px;
@@ -662,6 +663,22 @@
       font-weight: 600;
       white-space: nowrap;
     }
+    .low-stock-alert-dismiss {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      grid-column: 4;
+      grid-row: 1;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .low-stock-alert-dismiss:hover { background: var(--surface-elevated); color: var(--text-main); }
+    .low-stock-alert-dismiss:focus-visible { outline: 2px solid var(--brand-orange); outline-offset: 2px; }
     .low-stock-backorders {
       margin-top: 12px;
       padding-top: 10px;
@@ -763,14 +780,16 @@
     }
     @media (max-width: 575px) {
       .backorder-queue-line { flex-direction: column; gap: 4px; }
-      .low-stock-alert-card { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 14px; }
+      .low-stock-alert-card { grid-template-columns: 36px minmax(0, 1fr) 32px; gap: 10px; padding: 14px; }
       .low-stock-alert-icon { width: 36px; height: 36px; }
-      .low-stock-alert-button { grid-column: 2; justify-self: start; }
+      .low-stock-alert-button { grid-column: 2; grid-row: 2; justify-self: start; }
+      .low-stock-alert-dismiss { grid-column: 3; grid-row: 1; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="./Guias/crear-guias-panel.css">
 </head>
 <body>
   <a class="visually-hidden-focusable position-fixed top-0 start-0 m-2 p-2 bg-light text-dark rounded" href="#contenidoPrincipal">Saltar al contenido</a>
@@ -854,6 +873,9 @@
         <button id="lowStockAlertButton" class="btn btn-primary low-stock-alert-button" type="button">
           <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Ver inventario
         </button>
+        <button id="lowStockAlertDismissButton" class="low-stock-alert-dismiss" type="button" aria-label="Cerrar notificación de inventario bajo" title="Cerrar notificación">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
       </div>
       <div class="admin-modes" role="group" aria-label="Opciones de administración" tabindex="0">
         <button id="addProductsButton" class="admin-mode-button" type="button" aria-pressed="true">
@@ -873,6 +895,9 @@
         <button id="backordersManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-hourglass-split" aria-hidden="true"></i>Backorders
           <span id="backorderCount" class="badge rounded-pill text-bg-warning" title="Líneas pendientes de backorder" aria-live="polite" hidden>0</span>
+        </button>
+        <button id="guidesManagementButton" class="admin-mode-button" type="button" aria-pressed="false">
+          <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>Crear guías
         </button>
         <button id="rateSettingsButton" class="admin-mode-button" type="button" aria-pressed="false">
           <i class="bi bi-currency-exchange" aria-hidden="true"></i>Tasa USDT/VES
@@ -1122,12 +1147,99 @@
           </div>
         </section>
       </section>
+      <section id="guiasSection" class="panel p-3 p-md-4 mb-3" aria-labelledby="guiasTitle" hidden>
+        <div class="form-heading">
+          <span class="form-heading-icon" aria-hidden="true"><i class="bi bi-file-earmark-plus"></i></span>
+          <div>
+            <h2 id="guiasTitle">Crear guías de envío</h2>
+            <p class="text-muted small mb-0">Completa los datos para generar y guardar la guía en PDF.</p>
+          </div>
+        </div>
+        <div class="session-status-card">
+          <p id="estadoSesionGuias" class="session-status" role="status" aria-live="polite">Cargando acceso de administrador…</p>
+        </div>
+        <form id="formularioGuias">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <div class="outlined-field" id="campoSeleccionCliente">
+                <label class="form-label" for="nombreCliente">Seleccionar cliente</label>
+                <input class="form-control" id="nombreCliente" name="nombreCliente" type="text" placeholder="Busca por nombre o RIF" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sugerenciasClientes" aria-expanded="false" required disabled>
+                <ul class="client-suggestions" id="sugerenciasClientes" role="listbox" aria-label="Clientes coincidentes" hidden></ul>
+                <button class="clear-field" type="button" data-clear-for="nombreCliente" aria-label="Borrar nombre del cliente"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="outlined-field">
+                <label class="form-label" for="nombreVendedor">Nombre del vendedor</label>
+                <input class="form-control" id="nombreVendedor" name="nombreVendedor" maxlength="120" required>
+                <button class="clear-field" type="button" data-clear-for="nombreVendedor" aria-label="Borrar nombre del vendedor"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="outlined-field">
+                <label class="form-label" for="direccionCliente">Dirección de entrega</label>
+                <textarea class="form-control" id="direccionCliente" name="direccionCliente" rows="2" maxlength="250" required></textarea>
+                <button class="clear-field" type="button" data-clear-for="direccionCliente" aria-label="Borrar dirección de entrega"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="outlined-field">
+                <label class="form-label" for="telefonoCliente">Teléfono del cliente</label>
+                <input class="form-control" id="telefonoCliente" name="telefonoCliente" type="tel" autocomplete="tel" maxlength="30" required>
+                <button class="clear-field" type="button" data-clear-for="telefonoCliente" aria-label="Borrar teléfono del cliente"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="outlined-field">
+                <label class="form-label" for="telefonoVendedor">Teléfono del vendedor</label>
+                <input class="form-control" id="telefonoVendedor" name="telefonoVendedor" type="tel" maxlength="30" required>
+                <button class="clear-field" type="button" data-clear-for="telefonoVendedor" aria-label="Borrar teléfono del vendedor"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="outlined-field">
+                <label class="form-label" for="numeroDocumento">Número de documento</label>
+                <input class="form-control" id="numeroDocumento" name="numeroDocumento" maxlength="60" placeholder="Ingresa el número de nota o factura" required>
+                <button class="clear-field" type="button" data-clear-for="numeroDocumento" aria-label="Borrar número de nota o factura"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="outlined-field">
+                <label class="form-label" for="numeroGuia">Número de guía</label>
+                <input class="form-control" id="numeroGuia" name="numeroGuia" type="number" min="540" step="1" readonly required>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="outlined-field">
+                <label class="form-label" for="numeroBultos">Número de bultos</label>
+                <input class="form-control" id="numeroBultos" name="numeroBultos" type="number" min="1" max="999" step="1" value="1" required>
+              </div>
+            </div>
+          </div>
+          <p id="estadoGuias" class="status-message mt-3 mb-1" role="status" aria-live="polite"></p>
+          <div class="pdf-folder-card d-flex align-items-center justify-content-between gap-3 mb-3">
+            <div>
+              <p class="session-status mb-1 fw-bold">Carpeta de las guías PDF</p>
+              <p id="estadoCarpetaPdf" class="session-status mb-0">Selecciona la carpeta donde se guardarán las guías PDF.</p>
+            </div>
+            <button type="button" id="seleccionarCarpetaPdf" class="btn btn-outline-secondary flex-shrink-0">
+              <i class="bi bi-folder2-open" aria-hidden="true"></i>
+              <span id="textoBotonCarpetaPdf">Elegir carpeta</span>
+            </button>
+          </div>
+          <button id="btnGenerarGuias" class="btn btn-primary w-100 mt-2" type="submit">
+            <i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>Generar guías
+          </button>
+        </form>
+      </section>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="./usdt-rate.js?v=14"></script>
   <script src="./navigation.js"></script>
+  <script src="./Guias/crear-guias.js"></script>
   <script src="./admin-catalogo.js"></script>
 </body>
 </html>

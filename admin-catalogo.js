@@ -6,9 +6,9 @@
   const MAX_IMAGE_DIMENSION = 1920;
   const MIN_IMAGE_DIMENSION = 320;
   const WEBP_QUALITY = 0.9;
-  const ORDER_NOTIFICATION_STORAGE_PREFIX = 'limza_orders_seen_v1:';
   const ORDER_NOTIFICATION_POLL_INTERVAL = 30000;
   const MAX_TRACKED_ORDER_IDS = 1000;
+  const LOW_STOCK_ALERT_DISMISSED_STORAGE_PREFIX = 'limza_inventory_alert_dismissed_v1:';
   const db = window.LimzaDB && window.LimzaDB.client;
   const byId = id => document.getElementById(id);
   byId('toggleLoginPassword').addEventListener('click', event => {
@@ -37,15 +37,20 @@
     historyLoadVersion: 0,
     mode: 'add',
     orders: [],
-    orderNotificationKey: '',
     orderNotificationInterval: null,
     orderNotificationBusy: false,
     orderNotificationVersion: 0,
+    orderNotificationReadVersion: 0,
     orderNotificationErrorMessage: '',
+    orderNotificationKnownIds: null,
+    orderNotificationFocusHandler: null,
+    orderNotificationVisibilityHandler: null,
     backorders: [],
     backordersLoaded: false,
     backordersVersion: 0,
-    lowStockOnly: false
+    lowStockOnly: false,
+    lowStockAlertDismissed: false,
+    lowStockAlertDismissalKey: ''
   };
 
   if (!db) {
@@ -60,6 +65,7 @@
   byId('inventoryManagementButton').addEventListener('click', () => switchMode('inventory'));
   byId('ordersManagementButton').addEventListener('click', () => switchMode('orders'));
   byId('backordersManagementButton').addEventListener('click', () => switchMode('backorders'));
+  byId('guidesManagementButton').addEventListener('click', () => switchMode('guides'));
   byId('rateSettingsButton').addEventListener('click', () => switchMode('rate'));
   byId('newProductButton').addEventListener('click', () => switchMode('add'));
   byId('cancelEditButton').addEventListener('click', resetEditor);
@@ -75,6 +81,7 @@
   byId('inventorySearch').addEventListener('input', renderInventoryProducts);
   byId('lowStockFilterButton').addEventListener('click', toggleLowStockFilter);
   byId('lowStockAlertButton').addEventListener('click', showLowStockInventory);
+  byId('lowStockAlertDismissButton').addEventListener('click', dismissLowStockAlert);
   byId('refreshOrdersButton').addEventListener('click', loadOrders);
   byId('refreshBackordersButton').addEventListener('click', loadBackorders);
 
@@ -111,6 +118,8 @@
       showLogin();
       return;
     }
+    state.lowStockAlertDismissalKey = `${LOW_STOCK_ALERT_DISMISSED_STORAGE_PREFIX}${user.id}`;
+    state.lowStockAlertDismissed = window.sessionStorage.getItem(state.lowStockAlertDismissalKey) === '1';
     setLoginStatus('Comprobando permisos…', false);
     const { data, error } = await db
       .from('catalogo_admins')
@@ -138,11 +147,15 @@
     byId('adminPanel').hidden = false;
     setLoginStatus('', false);
     await loadProducts();
-    await startOrderNotifications(user.id);
+    await startOrderNotifications();
     try {
       await refreshBackordersData();
     } catch (error) {
       showAdminStatus('No se pudo actualizar el contador de backorders: ' + error.message, true);
+    }
+    if (new URLSearchParams(window.location.search).get('section') === 'guides') {
+      switchMode('guides');
+      window.history.replaceState(null, '', window.location.pathname);
     }
   }
 
@@ -153,6 +166,11 @@
 
   function showLogin() {
     stopOrderNotifications();
+    if (state.lowStockAlertDismissalKey) {
+      window.sessionStorage.removeItem(state.lowStockAlertDismissalKey);
+    }
+    state.lowStockAlertDismissalKey = '';
+    state.lowStockAlertDismissed = false;
     state.backordersVersion += 1;
     setBackordersBusy(false);
     state.backorders = [];
@@ -216,7 +234,7 @@
     filterButton.classList.toggle('text-dark', state.lowStockOnly);
 
     const alert = byId('lowStockAlert');
-    alert.hidden = count === 0;
+    alert.hidden = count === 0 || state.lowStockAlertDismissed;
     alert.className = `low-stock-alert-card mb-3 ${exhaustedCount ? 'is-critical' : 'is-warning'}`;
     byId('lowStockAlertTitle').textContent = 'Inventario bajo';
     byId('lowStockAlertCount').textContent = `${count} ${count === 1 ? 'artículo' : 'artículos'}`;
@@ -227,6 +245,13 @@
     if (lowButAvailableCount) summary.push(`${lowButAvailableCount} con stock bajo`);
     byId('lowStockAlertMessage').textContent = summary.join(' · ');
     renderLowStockBackorderRecords();
+  }
+
+  function dismissLowStockAlert() {
+    if (!state.lowStockAlertDismissalKey) return;
+    state.lowStockAlertDismissed = true;
+    window.sessionStorage.setItem(state.lowStockAlertDismissalKey, '1');
+    byId('lowStockAlert').hidden = true;
   }
 
   function renderLowStockBackorderRecords() {
@@ -569,7 +594,16 @@
       const { error: schemaError } = await db.from('pedidos').select('estado_inventario').limit(1);
       if (schemaError) throw new Error('Aplica supabase-inventario.sql en Supabase antes de usar los pedidos.');
       await refreshOrdersData();
-      setOrdersStatus('', false);
+      try {
+        await markOrdersSeen(
+          state.orders
+            .filter(order => String(order.estado_inventario || '').toLowerCase() === 'pendiente')
+            .map(order => order.id)
+        );
+        setOrdersStatus('', false);
+      } catch (error) {
+        setOrdersStatus(`Los pedidos cargaron, pero no se pudieron marcar como leídos: ${error.message}`, true);
+      }
     } catch (error) {
       state.orders = [];
       renderOrders();
@@ -582,7 +616,6 @@
   async function refreshOrdersData() {
     state.orders = await window.LimzaDB.obtenerPedidosInventario(50);
     renderOrders();
-    markOrdersSeen(state.orders.map(order => order.id));
   }
 
   async function loadBackorders() {
@@ -709,18 +742,25 @@
     });
   }
 
-  async function startOrderNotifications(userId) {
+  async function startOrderNotifications() {
     stopOrderNotifications();
-    state.orderNotificationKey = `${ORDER_NOTIFICATION_STORAGE_PREFIX}${userId}`;
     const version = state.orderNotificationVersion;
     try {
-      const { error } = await db.from('pedidos').select('estado_inventario').limit(1);
-      if (error) throw new Error('Aplica supabase-inventario.sql en Supabase para activar el contador.');
+      const { error } = await db.from('pedidos_notificaciones_leidas').select('pedido_id').limit(1);
+      if (error) throw new Error('Aplica supabase-pedidos-notificaciones.sql en Supabase para sincronizar las notificaciones.');
       await checkForNewOrders(version);
       if (version !== state.orderNotificationVersion) return;
       state.orderNotificationInterval = window.setInterval(() => {
         checkForNewOrders(version).catch(reportOrderNotificationError);
       }, ORDER_NOTIFICATION_POLL_INTERVAL);
+      state.orderNotificationFocusHandler = () => {
+        checkForNewOrders(version).catch(reportOrderNotificationError);
+      };
+      state.orderNotificationVisibilityHandler = () => {
+        if (!document.hidden) checkForNewOrders(version).catch(reportOrderNotificationError);
+      };
+      window.addEventListener('focus', state.orderNotificationFocusHandler);
+      document.addEventListener('visibilitychange', state.orderNotificationVisibilityHandler);
     } catch (error) {
       if (version === state.orderNotificationVersion) reportOrderNotificationError(error);
     }
@@ -729,29 +769,22 @@
   async function checkForNewOrders(version) {
     if (state.orderNotificationBusy || version !== state.orderNotificationVersion) return;
     state.orderNotificationBusy = true;
+    const readVersion = state.orderNotificationReadVersion;
     try {
       const currentIds = await window.LimzaDB.obtenerIdsPedidosInventario(500);
       if (version !== state.orderNotificationVersion) return;
-
-      const saved = readOrderNotificationData();
-      let knownIds;
-      let unreadIds;
-      let newIds = [];
-      if (saved) {
-        const knownSet = new Set(saved.knownIds);
-        const currentSet = new Set(currentIds);
-        const unreadSet = new Set(saved.unreadIds.filter(id => currentSet.has(id)));
-        newIds = currentIds.filter(id => !knownSet.has(id));
-        newIds.forEach(id => unreadSet.add(id));
-        knownIds = [...new Set([...currentIds, ...saved.knownIds])].slice(0, MAX_TRACKED_ORDER_IDS);
-        unreadIds = [...unreadSet].slice(0, MAX_TRACKED_ORDER_IDS);
-      } else {
-        knownIds = currentIds;
-        unreadIds = currentIds;
-      }
-
-      writeOrderNotificationData({ knownIds, unreadIds });
+      const readIds = await window.LimzaDB.obtenerIdsPedidosLeidos(currentIds);
       if (version !== state.orderNotificationVersion) return;
+      if (readVersion !== state.orderNotificationReadVersion) return;
+      const readSet = new Set(readIds);
+      const unreadIds = currentIds.filter(id => !readSet.has(id));
+      const previouslyKnownIds = state.orderNotificationKnownIds;
+      const knownSet = new Set(previouslyKnownIds || []);
+      const newIds = previouslyKnownIds
+        ? currentIds.filter(id => !knownSet.has(id))
+        : [];
+      state.orderNotificationKnownIds = [...new Set([...(previouslyKnownIds || []), ...currentIds])]
+        .slice(0, MAX_TRACKED_ORDER_IDS);
       updateNewOrdersBadge(unreadIds.length);
       clearOrderNotificationError();
 
@@ -763,36 +796,16 @@
     }
   }
 
-  function readOrderNotificationData() {
-    const value = window.localStorage.getItem(state.orderNotificationKey);
-    if (!value) return null;
-    const saved = JSON.parse(value);
-    if (!saved || !Array.isArray(saved.knownIds) || !Array.isArray(saved.unreadIds)) {
-      throw new Error('El registro local de pedidos nuevos no es válido.');
-    }
-    return {
-      knownIds: saved.knownIds.map(String),
-      unreadIds: saved.unreadIds.map(String)
-    };
-  }
-
-  function writeOrderNotificationData(data) {
-    window.localStorage.setItem(state.orderNotificationKey, JSON.stringify(data));
-  }
-
-  function markOrdersSeen(orderIds) {
-    if (!state.orderNotificationKey) return;
-    try {
-      const saved = readOrderNotificationData();
-      if (!saved) return;
-      const seenIds = new Set(orderIds.map(String));
-      const knownIds = [...new Set([...seenIds, ...saved.knownIds])].slice(0, MAX_TRACKED_ORDER_IDS);
-      const unreadIds = saved.unreadIds.filter(id => !seenIds.has(id));
-      writeOrderNotificationData({ knownIds, unreadIds });
-      updateNewOrdersBadge(unreadIds.length);
-    } catch (error) {
-      reportOrderNotificationError(error);
-    }
+  async function markOrdersSeen(orderIds) {
+    const version = state.orderNotificationVersion;
+    await window.LimzaDB.marcarPedidosLeidos(orderIds);
+    if (version !== state.orderNotificationVersion) return;
+    const readVersion = ++state.orderNotificationReadVersion;
+    const currentIds = await window.LimzaDB.obtenerIdsPedidosInventario(500);
+    const readIds = await window.LimzaDB.obtenerIdsPedidosLeidos(currentIds);
+    if (version !== state.orderNotificationVersion || readVersion !== state.orderNotificationReadVersion) return;
+    const readSet = new Set(readIds);
+    updateNewOrdersBadge(currentIds.filter(id => !readSet.has(id)).length);
   }
 
   function updateNewOrdersBadge(count) {
@@ -824,8 +837,16 @@
       window.clearInterval(state.orderNotificationInterval);
     }
     state.orderNotificationInterval = null;
+    if (state.orderNotificationFocusHandler) {
+      window.removeEventListener('focus', state.orderNotificationFocusHandler);
+    }
+    if (state.orderNotificationVisibilityHandler) {
+      document.removeEventListener('visibilitychange', state.orderNotificationVisibilityHandler);
+    }
+    state.orderNotificationFocusHandler = null;
+    state.orderNotificationVisibilityHandler = null;
     state.orderNotificationBusy = false;
-    state.orderNotificationKey = '';
+    state.orderNotificationKnownIds = null;
     state.orderNotificationErrorMessage = '';
     updateNewOrdersBadge(0);
   }
@@ -1086,6 +1107,15 @@
     if (mode === 'inventory') loadInventory();
     if (mode === 'orders') loadOrders();
     if (mode === 'backorders') loadBackorders();
+    if (mode === 'guides') {
+      if (!window.LimzaGuias) {
+        showAdminStatus('No se pudo cargar la sección Crear guías.', true);
+      } else {
+        window.LimzaGuias.initialize().catch(error => {
+          showAdminStatus('No se pudo inicializar Crear guías: ' + error.message, true);
+        });
+      }
+    }
   }
 
   function updateModeView() {
@@ -1095,15 +1125,17 @@
     const managingOrders = state.mode === 'orders';
     const managingBackorders = state.mode === 'backorders';
     const managingRate = state.mode === 'rate';
+    const managingGuides = state.mode === 'guides';
     const showEditor = adding || (editing && Boolean(state.selected));
     byId('addProductsButton').setAttribute('aria-pressed', String(adding));
     byId('editProductsButton').setAttribute('aria-pressed', String(editing));
     byId('inventoryManagementButton').setAttribute('aria-pressed', String(managingInventory));
     byId('ordersManagementButton').setAttribute('aria-pressed', String(managingOrders));
     byId('backordersManagementButton').setAttribute('aria-pressed', String(managingBackorders));
+    byId('guidesManagementButton').setAttribute('aria-pressed', String(managingGuides));
     byId('rateSettingsButton').setAttribute('aria-pressed', String(managingRate));
     byId('inventorySection').hidden = !editing;
-    byId('adminLayout').hidden = managingRate || managingInventory || managingOrders || managingBackorders;
+    byId('adminLayout').hidden = managingRate || managingInventory || managingOrders || managingBackorders || managingGuides;
     byId('adminLayout').classList.toggle('add-mode', adding);
     byId('editorContent').hidden = !showEditor;
     byId('editorEmptyState').hidden = !(editing && !state.selected);
@@ -1111,6 +1143,7 @@
     byId('ordersSection').hidden = !managingOrders;
     byId('backordersSection').hidden = !managingBackorders;
     byId('rateSection').hidden = !managingRate;
+    byId('guiasSection').hidden = !managingGuides;
   }
 
   async function loadRate() {
