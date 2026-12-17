@@ -100,7 +100,7 @@ body.light-mode #guiasSection #estadoGuias.error {
   color: var(--brand-orange);
 }
 #guiasSection #direccionCliente + .clear-field {
-  top: 26px;
+  top: calc(50% - 4px);
   bottom: auto;
 }
 #guiasSection #campoSeleccionCliente:focus-within {
