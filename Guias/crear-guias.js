@@ -732,7 +732,6 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
       }
       const nombreArchivoSugerido = crearNombreArchivoGuia(guia);
       let archivoElegido = null;
-      let escrituraArchivo = null;
       if (!modoPruebaLocalGuias && !carpetaPdfGuias && window.showSaveFilePicker) {
         try {
           archivoElegido = await window.showSaveFilePicker({
@@ -747,16 +746,6 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
           }
           console.error('No se pudo abrir el selector de ubicación del PDF:', error);
           estadoGuias.textContent = 'No se pudo elegir dónde guardar el PDF. Inténtalo nuevamente o selecciona una carpeta.';
-          estadoGuias.className = 'status-message mt-3 mb-1 error';
-          return;
-        }
-      }
-      if (archivoElegido) {
-        try {
-          escrituraArchivo = await archivoElegido.createWritable();
-        } catch (error) {
-          console.error('No se pudo preparar el archivo seleccionado para escritura:', error);
-          estadoGuias.textContent = 'El navegador no permitió preparar el archivo para guardar el PDF. Selecciona otra ubicación o carpeta.';
           estadoGuias.className = 'status-message mt-3 mb-1 error';
           return;
         }
@@ -790,13 +779,9 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
         const blob = new Blob([bytes], { type: 'application/pdf' });
         let mensajeGuardado;
         if (archivoElegido) {
-          try {
-            await escrituraArchivo.write(blob);
-            await escrituraArchivo.close();
-            escrituraArchivo = null;
-          } catch (error) {
-            throw new Error(`No se pudo guardar el PDF en el archivo seleccionado: ${error.message}`);
-          }
+          const escrituraArchivo = await archivoElegido.createWritable();
+          await escrituraArchivo.write(blob);
+          await escrituraArchivo.close();
           mensajeGuardado = modoPruebaLocalGuias
             ? 'PDF de prueba local guardado correctamente.'
             : 'PDF guardado correctamente.';
@@ -825,14 +810,6 @@ const URL_API_GUIAS = 'https://script.google.com/macros/s/AKfycbxeYswqTQmRL6vftw
         estadoGuias.className = 'status-message mt-3 mb-1 success';
       } catch (error) {
         console.error('Error al generar las guías de envío:', error);
-        if (escrituraArchivo) {
-          try {
-            await escrituraArchivo.abort();
-          } catch (errorAborto) {
-            console.error('No se pudo descartar la escritura incompleta del PDF:', errorAborto);
-          }
-          escrituraArchivo = null;
-        }
         const mensajeError = error instanceof Error ? error.message : pdfError;
         const avisoCorrelativo = numeroReservado === null
           ? ''
