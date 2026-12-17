@@ -556,7 +556,7 @@
     .order-admin-backorder { min-width: 205px; }
     .order-admin-backorder .form-check { min-height: auto; margin: 0; }
     .order-admin-backorder .form-check-label { color: var(--text-main); }
-    .order-admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .order-admin-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
     .order-admin-card .badge { padding: 6px 12px; border-radius: 999px; }
     .order-admin-card .btn { border-radius: 999px; }
     .order-admin-card .btn-primary { font-weight: 600; }
@@ -1003,7 +1003,7 @@
                   <button id="removeImageButton" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button" hidden>Quitar foto</button>
                 </div>
               </div>
-              <div class="col-12 d-flex flex-wrap gap-2 pt-2">
+              <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-2">
                 <button id="saveProductButton" class="btn btn-primary px-4 fw-bold" type="submit">
                   <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar artículo
                 </button>
@@ -1137,9 +1137,11 @@
           </div>
           <p id="rateHelp" class="form-text text-muted">Ingresa una tasa mayor que cero. El cambio actualizará el valor compartido por las páginas del portal.</p>
           <p id="rateStatus" class="small mb-3" role="status" aria-live="polite"></p>
-          <button id="saveRateButton" class="btn btn-primary px-4 fw-bold" type="submit">
-            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar tasa
-          </button>
+          <div class="d-flex justify-content-end">
+            <button id="saveRateButton" class="btn btn-primary px-4 fw-bold" type="submit">
+              <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Guardar tasa
+            </button>
+          </div>
         </form>
         <section class="rate-history" aria-labelledby="rateHistoryTitle">
           <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
